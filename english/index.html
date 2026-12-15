@@ -161,7 +161,7 @@ var AUDIO=window.AUDIO||{};
 "use strict";
 var app=document.getElementById('app');
 // ---------- storage ----------
-var KEY='efz_progress_v1', mem={};
+var KEY='efz_progress_v2', mem={};
 function load(){try{var s=localStorage.getItem(KEY);return s?JSON.parse(s):{};}catch(e){return mem;}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){mem=S;}}
 var S=load();
