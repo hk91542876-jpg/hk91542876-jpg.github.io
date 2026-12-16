@@ -33,13 +33,22 @@ input[type=text]{width:180px}textarea{width:100%;min-height:260px}
 label.opt{display:block;padding:4px 0;cursor:pointer}
 footer{text-align:center;color:var(--muted);font-size:13px;padding:24px}
 table{border-collapse:collapse;width:100%;font-size:14px}td,th{border:1px solid var(--line);padding:6px;text-align:center}
+.tbl{overflow-x:auto}
+.pg{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:14px}.pg>div{display:flex;flex-direction:column;gap:8px}
+.pg button{text-align:left;width:100%;padding:8px 10px}.pg button.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.pg button.ok{background:var(--ok);border-color:var(--ok);color:#fff;cursor:default}.pg button.bad{border-color:var(--bad);box-shadow:0 0 0 2px var(--bad)}
+.timer{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+.task{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line)}.task span{flex:1;word-break:break-word}.task.done span{text-decoration:line-through;color:var(--muted)}
+.task button{padding:4px 10px}.chip{display:inline-block;margin:3px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:14px;text-align:left}
+.draw{background:var(--card2);border-radius:12px;padding:14px;margin:10px 0;font-size:17px}
+.flash .sub{font-size:15px;margin-top:6px}
 </style>
 </head>
 <body>
 <header><h1>IELTS <span>机考</span>备考站</h1><button id="themeBtn">切换深浅色</button></header>
 <nav id="nav"></nav>
 <main id="app"></main>
-<footer>Made by Muse &amp; JunHao · 开源免费 · 进度只存在你自己的浏览器里 · 没有计时器，按你的节奏来</footer>
+<footer>Made by Muse &amp; JunHao · 开源免费 · 进度只存在你自己的浏览器里 · 计时器全部可选、默认不开，按你的节奏来</footer>
 <script>
 /* ============ 数据 ============ */
 const LISTEN=[
@@ -70,17 +79,37 @@ plan:"开头：改写题目 + 你的立场（2 句）\n主体1：支持免费的
 model:"Whether higher education should be funded by the state or by students themselves is a long-standing debate. While both sides have merit, I believe a mixed system is the fairest approach.\n\nThose who support free university education argue that it gives every talented young person an equal chance, regardless of family income. A country also benefits economically when more of its citizens are highly skilled, so public funding can be seen as an investment rather than a cost.\n\nOn the other hand, opponents point out that university graduates usually earn more over their lifetime, so it seems reasonable that they contribute to the cost. Moreover, completely free education places a heavy burden on taxpayers, many of whom never attend university themselves.\n\nIn my view, governments should cover most of the cost for students from low-income families, while others repay part of their fees once they earn above a certain salary. This keeps universities open to everyone without making the public pay for the entire system."},
 {t:"Task 1 · 图表类（折线图）",q:"The graph shows the number of international students in three countries from 2000 to 2020. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
 plan:"开头：改写题目（不要抄原句）\n概述 Overview：最重要的 2 个趋势（这段决定能不能上 6 分）\n细节1：增长最快的国家 + 关键数字\n细节2：其他国家对比\n不写个人观点，150 词以上",model:"（Task 1 范文需要配图，这里给框架句型）\nThe line graph illustrates how many overseas students studied in X, Y and Z between 2000 and 2020.\nOverall, all three countries saw an increase, with X remaining the most popular destination throughout the period.\nIn 2000, X had around ... students, which rose steadily to ... by 2020.\nBy contrast, Z started at only ... but grew rapidly after 2010, overtaking Y in ..."}];
-const SPEAK={p1:["Do you work or are you a student?","What do you like to do in your free time?","Do you prefer living in a city or the countryside? Why?","How often do you use your phone each day?","What kind of food do you enjoy?","Do you like rainy days?"],
-p2:[{c:"Describe a place you visited that you would like to go back to.",b:["Where it is","When you went there","What you did there","And explain why you would like to go back"]},{c:"Describe a skill you learned that you are proud of.",b:["What the skill is","How you learned it","How long it took","And explain why you are proud of it"]},{c:"Describe a piece of technology you use every day.",b:["What it is","How you use it","When you started using it","And explain how your life would change without it"]}],
-p3:["Why do some people prefer to travel abroad rather than in their own country?","Do you think technology makes people more or less social?","Should schools teach practical skills like cooking and managing money?"],
+const SPEAK={p1:["Do you work or are you a student?","What do you like to do in your free time?","Do you prefer living in a city or the countryside? Why?","How often do you use your phone each day?","What kind of food do you enjoy?","Do you like rainy days?","Do you enjoy reading? What kind of things do you read?","How do you usually get to work or school?","What kind of music do you like?","Can you cook? Who taught you?"],
+p2:[{c:"Describe a place you visited that you would like to go back to.",b:["Where it is","When you went there","What you did there","And explain why you would like to go back"]},{c:"Describe a skill you learned that you are proud of.",b:["What the skill is","How you learned it","How long it took","And explain why you are proud of it"]},{c:"Describe a piece of technology you use every day.",b:["What it is","How you use it","When you started using it","And explain how your life would change without it"]},
+{c:"Describe a person who has had an important influence on you.",b:["Who this person is","How you know them","What they did","And explain why they influenced you"]},{c:"Describe a book or film that made you think.",b:["What it was","When you read or watched it","What it was about","And explain why it made you think"]},{c:"Describe a time when you helped someone.",b:["Who you helped","What the situation was","How you helped","And explain how you felt afterwards"]},{c:"Describe a goal you hope to achieve in the future.",b:["What the goal is","When you set it","What you are doing to achieve it","And explain why it is important to you"]},{c:"Describe a celebration or festival you enjoy.",b:["What it is","When it happens","What people do","And explain why you enjoy it"]}],
+p3:["Why do some people prefer to travel abroad rather than in their own country?","Do you think technology makes people more or less social?","Should schools teach practical skills like cooking and managing money?","What qualities make someone a good role model for young people?","Is it better to learn from books or from experience?","How have festivals and celebrations changed in recent years?","Is it more important to plan for the future or to enjoy the present?","Why do some people find it difficult to ask others for help?"],
 tips:["Part 1：每题答 2–3 句：直接回答 + 原因 + 小例子。别只说 Yes/No。","Part 2：1 分钟准备只写关键词，不写句子；按提示卡四点顺序讲，讲满 2 分钟。","Part 3：给观点 + 解释 + 对比另一面（On the other hand...）。卡住可以说 That's an interesting question, let me think..."]};
-const VOCAB=[["accommodation","住宿","I need to find accommodation near the university."],["deadline","截止日期","The deadline for the essay is Friday."],["deposit","押金","You pay a deposit before moving in."],["significant","显著的","There was a significant increase in sales."],["approximately","大约","Approximately half of the students agreed."],["fluctuate","波动","Prices fluctuated throughout the year."],["decline","下降","Car use declined after 2015."],["advantage","优点","One advantage of cities is better transport."],["drawback","缺点","The main drawback is the high cost."],["consequently","因此","Consequently, many people moved away."],["sustainable","可持续的","We need more sustainable energy."],["essential","必要的","Sleep is essential for good health."],["contribute","贡献/促成","Pollution contributes to climate change."],["questionnaire","问卷","Please fill in the questionnaire."],["pesticide","杀虫剂","Farmers use fewer pesticides now."],["available","可用的","The room is available on Monday."],["opportunity","机会","Studying abroad is a great opportunity."],["environment","环境","We must protect the environment."],["government","政府","The government should fund research."],["particularly","特别地","I particularly enjoyed the museum."]];
+/* 单词：[词, 中文, 例句, 常见搭配] */
+const VOCAB=[["accommodation","住宿","I need to find accommodation near the university.","student accommodation / book accommodation"],["deadline","截止日期","The deadline for the essay is Friday.","meet a deadline / miss a deadline"],["deposit","押金","You pay a deposit before moving in.","pay a deposit / a refundable deposit"],["significant","显著的","There was a significant increase in sales.","a significant increase / significant impact"],["approximately","大约","Approximately half of the students agreed.","approximately 30% / approximately equal"],["fluctuate","波动","Prices fluctuated throughout the year.","fluctuate wildly / fluctuate between A and B"],["decline","下降","Car use declined after 2015.","a sharp decline / decline steadily"],["advantage","优点","One advantage of cities is better transport.","a major advantage / take advantage of"],["drawback","缺点","The main drawback is the high cost.","a serious drawback / the main drawback"],["consequently","因此","Consequently, many people moved away.","句首：Consequently, ..."],["sustainable","可持续的","We need more sustainable energy.","sustainable development / sustainable energy"],["essential","必要的","Sleep is essential for good health.","essential for / absolutely essential"],["contribute","贡献/促成","Pollution contributes to climate change.","contribute to / contribute greatly"],["questionnaire","问卷","Please fill in the questionnaire.","fill in a questionnaire / design a questionnaire"],["pesticide","杀虫剂","Farmers use fewer pesticides now.","use pesticides / pesticide-free"],["available","可用的","The room is available on Monday.","available for / readily available"],["opportunity","机会","Studying abroad is a great opportunity.","job opportunities / take the opportunity to"],["environment","环境","We must protect the environment.","protect the environment / working environment"],["government","政府","The government should fund research.","local government / government funding"],["particularly","特别地","I particularly enjoyed the museum.","particularly important / particularly useful"],
+["allocate","分配","The council allocated more money to parks.","allocate funds / allocate time to"],["benefit","好处；受益","Regular exercise has many benefits.","benefit from / health benefits"],["commute","通勤","Many people commute to the city by train.","a long commute / commute to work"],["crucial","至关重要的","Good sleep is crucial before an exam.","crucial role / crucial for"],["demand","需求","Demand for electric cars is rising.","high demand / meet demand"],["diverse","多样的","London has a diverse population.","a diverse range of / culturally diverse"],["efficient","高效的","Trains are a more efficient way to travel.","energy-efficient / highly efficient"],["enhance","提高；增强","Reading can enhance your vocabulary.","enhance quality / enhance performance"],["estimate","估计","It is estimated that prices will double.","a rough estimate / it is estimated that"],["impact","影响","Tourism has a big impact on the economy.","have an impact on / negative impact"],["indicate","表明","The figures indicate a clear upward trend.","indicate that / clearly indicate"],["infrastructure","基础设施","The city invested in new infrastructure.","transport infrastructure / invest in infrastructure"],["maintain","维持；保养","It is hard to maintain a healthy diet.","maintain a balance / maintain standards"],["obtain","获得","You must obtain a visa before you travel.","obtain permission / obtain information"],["proportion","比例","A large proportion of students work part-time.","a high proportion of / in proportion to"],["reliable","可靠的","Public transport here is not very reliable.","reliable source / reliable information"],["require","需要；要求","The course requires a lot of reading.","be required to / require attention"],["rural","农村的","Rural areas often lack good hospitals.","rural areas / rural population"],["urban","城市的","Urban populations are growing quickly.","urban areas / urban development"],["trend","趋势","The graph shows an upward trend.","an upward trend / follow the trend"],["substantial","大量的；可观的","There was a substantial rise in prices.","a substantial amount / substantial increase"],["temporary","临时的","She found a temporary job in the summer.","temporary accommodation / temporary job"]];
 const BAND=[[39,9],[37,8.5],[35,8],[32,7.5],[30,7],[26,6.5],[23,6],[18,5.5],[16,5],[13,4.5],[10,4],[6,3.5],[4,3],[0,2.5]];
+/* 阅读·同义替换配对：[题干说法, 原文换的说法] */
+const PARA=[["increased dramatically","rose sharply"],["children","youngsters"],["reduce","cut back on"],["the elderly","senior citizens"],["very important","plays a vital role"],["caused","gave rise to"],["not enough","a shortage of"],["very old","dating back thousands of years"],["scientists","researchers"],["improve","enhance"]];
+/* 阅读·长难句拆解 */
+const SENTS=[
+{s:"The rapid growth of cities, which has been driven largely by migration from rural areas, has placed enormous pressure on public transport.",core:"The rapid growth of cities … has placed enormous pressure on public transport.",parts:["主语：The rapid growth of cities","谓语：has placed","宾语：enormous pressure (on public transport)","插入成分：which has been driven largely by migration from rural areas → 非限定定语从句，补充说明城市增长的原因，可以先跳过"],zh:"城市的快速扩张（主要由农村人口迁入推动）给公共交通带来了巨大压力。"},
+{s:"Although tea was once a luxury enjoyed only by the rich, falling taxes in the eighteenth century made it affordable for ordinary families.",core:"Falling taxes … made it affordable for ordinary families.",parts:["让步状语从句：Although tea was once a luxury enjoyed only by the rich","主语：falling taxes (in the eighteenth century)","谓语：made","宾语 + 宾补：it + affordable (for ordinary families)","阅读技巧：Although 后面是让步，作者真正想说的在主句"],zh:"虽然茶曾是只有富人才享用的奢侈品，但 18 世纪税收下降使普通家庭也买得起了。"},
+{s:"What surprised the researchers most was that bees in urban gardens produced more honey than those on farms.",core:"What surprised the researchers most was that …",parts:["主语从句：What surprised the researchers most（让研究者最惊讶的事）","系动词：was","表语从句：that bees in urban gardens produced more honey than those on farms","those = bees（代词指代，阅读题常在这里设陷阱）"],zh:"最让研究人员惊讶的是，城市花园里的蜜蜂比农场里的蜜蜂产蜜更多。"},
+{s:"Not until the nineteenth century did scientists begin to understand how diseases spread through contaminated water.",core:"Scientists did not begin to understand … until the nineteenth century.",parts:["倒装结构：Not until … did + 主语 + 动词原形","还原语序：Scientists did not begin to understand … until the nineteenth century","宾语从句：how diseases spread through contaminated water","意思重点：直到 19 世纪才（之前不知道）"],zh:"直到 19 世纪，科学家才开始了解疾病是如何通过受污染的水传播的。"},
+{s:"Students who combine part-time work with their studies often develop time-management skills that employers value highly.",core:"Students … often develop time-management skills.",parts:["主语：Students","定语从句 1：who combine part-time work with their studies（修饰 Students）","谓语：(often) develop","宾语：time-management skills","定语从句 2：that employers value highly（修饰 skills）"],zh:"边上学边打工的学生，往往能培养出雇主非常看重的时间管理能力。"}];
+/* 写作·高分句型：点一下插入到写作框（… 处换成你的内容） */
+const PHRASES={
+t2:["It is often argued that … . While this view has some merit, I believe that … .","Those who support this idea argue that … .","One of the main reasons for this is that … .","A clear example of this can be seen in … .","On the other hand, it could be argued that … .","This means that … , which in turn … .","Admittedly, … ; however, … .","In conclusion, although … , I firmly believe that … ."],
+t1:["The line graph illustrates how … changed between … and … .","Overall, it is clear that … , while … .","The number of … rose steadily from … to … .","… experienced a sharp decline, falling to … by … .","By contrast, … remained relatively stable at around … .","… peaked at … in … , before dropping back to … .","The figure for … was roughly double that of … .","In terms of … , … accounted for the largest proportion, at …% ."]};
+const DEF_TASKS=["听力：做一套 Section 并批改","精听：错题原句各听 3 遍","单词卡：背 10 个","阅读或写作：完成一项","口语：抽一题录音并回放"];
 
 /* ============ 存档 ============ */
 const KEY="muse-ielts-v1";
 let S=JSON.parse(localStorage.getItem(KEY)||"null")||{done:{},scores:[],essays:{},known:{},streak:{last:"",n:0}};
 function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+S.plan=S.plan||{target:"6.5",exam:"",day:"",tasks:DEF_TASKS.map((t,i)=>({id:"d"+i,t,done:false}))};
+if(S.plan.day!==today()){S.plan.tasks.forEach(t=>t.done=false);S.plan.day=today();save()}
 function touch(){const d=new Date().toISOString().slice(0,10);if(S.streak.last!==d){const y=new Date(Date.now()-864e5).toISOString().slice(0,10);S.streak.n=S.streak.last===y?S.streak.n+1:1;S.streak.last=d}save()}
 
 /* ============ 朗读（浏览器自带语音，免费） ============ */
@@ -91,24 +120,25 @@ function stop(){window.speechSynthesis&&speechSynthesis.cancel()}
 function speakSent(text,rate){const parts=text.match(/[^.!?]+[.!?]+/g)||[text];return parts}
 
 /* ============ 页面 ============ */
-const TABS=[["home","首页"],["listen","听力"],["read","阅读"],["write","写作"],["speak","口语"],["vocab","单词卡"],["band","分数换算"]];
+const TABS=[["home","首页"],["listen","听力"],["read","阅读"],["write","写作"],["speak","口语"],["vocab","单词卡"],["plan","学习计划"],["band","分数换算"]];
 let tab="home";
 function nav(){document.getElementById("nav").innerHTML=TABS.map(([k,n])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')">${n}</button>`).join("")}
-function go(k){stop();tab=k;nav();render();scrollTo(0,0)}
+function go(k){stop();wtPause();spStop();tab=k;nav();render();scrollTo(0,0)}
 const $=s=>document.querySelector(s);const norm=s=>s.toLowerCase().replace(/[£$,]/g,"").trim();
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 
-function render(){const a=$("#app");a.innerHTML=({home,listen,read,write,speak,vocab,band})[tab]()}
+function render(){const a=$("#app");a.innerHTML=({home,listen,read,write,speak,vocab,plan,band})[tab]();if(tab==="read")renderPG();if(tab==="write")[0,1].forEach(wc)}
 
 function home(){const ls=S.scores.filter(x=>x.k==="L"),last=ls.slice(-5);const avg=last.length?Math.round(last.reduce((s,x)=>s+x.p,0)/last.length):null;
-const done=Object.keys(S.done).length,known=Object.values(S.known).filter(Boolean).length;
-return `<div class="card"><h2>今天练点什么？</h2><p class="muted">听力是你的重点，建议每天先做一套听力，再背 10 个词。全站没有计时器，想停就停。</p>
+const done=Object.keys(S.done).length,known=knownN();const pd=S.plan.tasks.filter(t=>t.done).length,dl=daysLeft();
+return `<div class="card"><h2>今天练点什么？</h2><p class="muted">听力是你的重点，建议每天先做一套听力，再背 10 个词。计时器都是可选的，默认不开，想停就停。</p>
 <div class="grid"><div class="stat"><span class="muted">连续练习</span><b>${S.streak.n} 天</b></div><div class="stat"><span class="muted">完成练习</span><b>${done} 项</b></div>
 <div class="stat"><span class="muted">听力最近正确率</span><b>${avg===null?'—':avg+'%'}</b></div><div class="stat"><span class="muted">已掌握单词</span><b>${known}/${VOCAB.length}</b></div></div>
-<div class="row" style="margin-top:14px"><button class="pri" onclick="go('listen')">开始听力 →</button><button onclick="go('vocab')">背单词</button></div></div>
-<div class="card"><h2>机考 4 科速览</h2><table><tr><th>科目</th><th>题量</th><th>机考要点</th></tr>
+<div class="row" style="margin-top:14px"><button class="pri" onclick="go('listen')">开始听力 →</button><button onclick="go('vocab')">背单词</button><button onclick="go('plan')">今日打卡 ${pd}/${S.plan.tasks.length}</button></div>${dl!==null?`<p class="muted">目标 ${esc(S.plan.target)} 分 · ${dl>=0?'距离考试还有 <b>'+dl+'</b> 天':'考试日期已过'}</p>`:''}</div>
+<div class="card"><h2>机考 4 科速览</h2><div class="tbl"><table><tr><th>科目</th><th>题量</th><th>机考要点</th></tr>
 <tr><td>听力</td><td>4 部分 40 题</td><td>边听边在屏幕上答，最后只有 2 分钟检查（纸笔考是 10 分钟誊写）</td></tr>
 <tr><td>阅读</td><td>3 篇 40 题</td><td>可以在屏幕上高亮原文，善用</td></tr><tr><td>写作</td><td>Task 1 + Task 2</td><td>直接打字，屏幕有字数统计；Task 2 分值是 Task 1 的两倍</td></tr>
-<tr><td>口语</td><td>3 部分</td><td>面对面考官，和纸笔考一样</td></tr></table>
+<tr><td>口语</td><td>3 部分</td><td>面对面考官，和纸笔考一样</td></tr></table></div>
 <p class="muted">以上是机考通用规则，具体以你报名的考试中心说明为准。</p></div>
 <div class="card"><h2>练习记录</h2>${S.scores.length?S.scores.slice(-10).reverse().map(x=>`<div class="q">${x.d} · ${x.n} · <b>${x.s}</b></div>`).join(""):'<p class="muted">还没有记录，做完一套就会出现在这里。</p>'}
 ${S.scores.length?'<div class="row"><button onclick="if(confirm(\'清空所有进度？\')){localStorage.removeItem(KEY);location.reload()}">清空进度</button></div>':''}</div>`}
@@ -135,44 +165,117 @@ function read(){const R=READ;return `<div class="card"><h2>${R.title}</h2>${R.ti
 <h3>Questions 1–5 · TRUE / FALSE / NOT GIVEN</h3>${R.tfng.map((q,j)=>`<div class="q">${j+1}. ${q.q}<div class="row">${["TRUE","FALSE","NOT GIVEN"].map(o=>`<label class="opt"><input type="radio" name="t${j}" value="${o}"> ${o}</label>`).join("")}</div><span id="tr${j}"></span></div>`).join("")}
 <h3>Questions 6–9 · 段落标题配对</h3><div class="muted">${R.heads.list.join("<br>")}</div>
 ${Object.keys(R.heads.ans).map(k=>`<div class="q">段落 ${k}：<select id="h${k}"><option value="">选择</option>${R.heads.list.map(h=>`<option>${h.split(".")[0]}</option>`).join("")}</select> <span id="hr${k}"></span></div>`).join("")}
-<div class="row"><button class="pri" onclick="markR()">批改</button></div><div id="rres"></div></div>`}
+<div class="row"><button class="pri" onclick="markR()">批改</button></div><div id="rres"></div></div>
+<div class="card"><h2>同义替换配对</h2><p class="muted">雅思阅读几乎不会原词照搬：题目说 A，原文写的是 A 的同义说法。先点左边「题干说法」，再点右边对应的「原文说法」。</p>
+<div class="row"><b id="pgScore"></b><button onclick="pgReset()">重置练习</button></div><div id="pg" class="pg"></div><div id="pgMsg" class="muted"></div></div>
+<div class="card"><h2>长难句拆解</h2><p class="muted">先自己找出句子主干（谁 + 做了什么），再点「显示拆解」核对结构和译文。读长句的诀窍：先跳过逗号之间的插入成分和从句。</p>
+${SENTS.map((x,i)=>`<div class="q"><div><b>${i+1}.</b> ${x.s}</div><div class="row"><button onclick="say(SENTS[${i}].s,0.85)">▶ 朗读</button><button onclick="$('#sx${i}').classList.toggle('hidden')">显示拆解</button></div>
+<div id="sx${i}" class="hidden tip"><div><b>主干：</b>${x.core}</div>${x.parts.map(p=>`<div>· ${p}</div>`).join("")}<div style="margin-top:6px"><b>译文：</b>${x.zh}</div></div></div>`).join("")}</div>`}
+/* 同义替换配对 */
+let PG={sel:null,ok:{},order:[],tries:0};
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function pgReset(){PG={sel:null,ok:{},order:shuffle(PARA.map((_,i)=>i)),tries:0};renderPG()}
+function renderPG(){if(!PG.order.length)PG.order=shuffle(PARA.map((_,i)=>i));const box=$("#pg");if(!box)return;
+box.innerHTML=`<div>${PARA.map((p,i)=>`<button class="${PG.ok[i]?'ok':PG.sel===i?'sel':''}" ${PG.ok[i]?'disabled':''} onclick="pgL(${i})">${p[0]}</button>`).join("")}</div>
+<div>${PG.order.map(i=>`<button id="pr${i}" class="${PG.ok[i]?'ok':''}" ${PG.ok[i]?'disabled':''} onclick="pgR(${i})">${PARA[i][1]}</button>`).join("")}</div>`;
+const n=Object.keys(PG.ok).length;$("#pgScore").textContent=`配对正确 ${n} / ${PARA.length}`+(PG.tries?`（点错 ${PG.tries} 次）`:"");
+if(n===PARA.length){$("#pgMsg").innerHTML='<span class="right">全部配对完成！</span> 做真题时把这些「换说法」当成定位信号。';S.done.P1=1;touch()}}
+function pgL(i){PG.sel=i;$("#pgMsg").textContent="";renderPG()}
+function pgR(i){if(PG.sel===null){$("#pgMsg").textContent="先点左边的题干说法";return}
+if(PG.sel===i){PG.ok[i]=1;PG.sel=null;renderPG()}else{PG.tries++;renderPG();const b=$("#pr"+i);if(b)b.classList.add("bad");$("#pgMsg").textContent="不对，再想想：意思要一样，词性和用法也要对得上。"}}
 function hl(){const s=getSelection();if(!s.rangeCount||s.isCollapsed)return;try{const m=document.createElement("mark");s.getRangeAt(0).surroundContents(m);s.removeAllRanges()}catch(e){}}
 function markR(){let c=0,t=0;READ.tfng.forEach((q,j)=>{t++;const r=document.querySelector(`input[name=t${j}]:checked`);const ok=r&&r.value===q.a;if(ok)c++;$("#tr"+j).innerHTML=ok?'<span class="right">✓</span>':`<span class="wrong">✗ 答案：${q.a}</span>`});
 Object.entries(READ.heads.ans).forEach(([k,a])=>{t++;const ok=$("#h"+k).value===a;if(ok)c++;$("#hr"+k).innerHTML=ok?'<span class="right">✓</span>':`<span class="wrong">✗ 答案：${a}</span>`});
 $("#rres").innerHTML=`<div class="tip">答对 <b>${c}/${t}</b>。错的 T/F/NG 题，回原文找到对应句子，问自己：原文是「说反了」还是「根本没说」？</div>`;S.done.R1=1;S.scores.push({k:"R",n:"阅读 · History of Tea",s:c+"/"+t,p:Math.round(c/t*100),d:new Date().toLocaleDateString()});touch()}
 
-function write(){return WRITE.map((W,i)=>`<div class="card"><h2>${W.t}</h2><div class="passage">${W.q}</div>
+function write(){return `<div class="card"><h2>可选计时器</h2><p class="muted">默认不计时。想模拟考试时再打开：Task 1 建议 20 分钟，Task 2 建议 40 分钟。时间到只提醒，不会锁住写作框。</p>
+<div class="row"><button onclick="$('#wtBox').classList.toggle('hidden')">打开 / 收起计时器</button></div>
+<div id="wtBox" class="${WT.open?'':'hidden'}"><div class="row"><span class="timer" id="wtShow">${fmt(WT.left)}</span><span class="muted" id="wtLab">${WT.label}</span></div>
+<div class="row"><button onclick="wtSet(20,'Task 1 · 20 分钟')">Task 1 · 20 分</button><button onclick="wtSet(40,'Task 2 · 40 分钟')">Task 2 · 40 分</button></div>
+<div class="row"><button class="pri" onclick="wtStart()">开始</button><button onclick="wtPause()">暂停</button><button onclick="wtReset()">重置</button></div></div></div>`+
+WRITE.map((W,i)=>{const ph=i===0?PHRASES.t2:PHRASES.t1;return `<div class="card"><h2>${W.t}</h2><div class="passage">${W.q}</div>
 <h3>写作结构</h3><div class="tip" style="white-space:pre-line">${W.plan}</div>
-<textarea id="es${i}" placeholder="在这里打字（机考就是打字）" oninput="wc(${i})">${S.essays[i]||""}</textarea>
-<div class="row"><span id="wc${i}" class="muted"></span><button onclick="$('#chk${i}').classList.toggle('hidden')">自查清单</button><button onclick="$('#m${i}').classList.toggle('hidden')">看范文</button></div>
+<h3>高分句型（点一下插入到光标处）</h3><div>${ph.map((p,k)=>`<button class="chip" onclick="ins(${i},${k})">${esc(p)}</button>`).join("")}</div>
+<textarea id="es${i}" placeholder="在这里打字（机考就是打字）" oninput="wc(${i})">${esc(S.essays[i]||"")}</textarea>
+<div class="row"><span id="wc${i}" class="muted"></span><span id="sv${i}" class="muted"></span><button onclick="$('#chk${i}').classList.toggle('hidden')">自查清单</button><button onclick="$('#m${i}').classList.toggle('hidden')">看范文</button><button onclick="clr(${i})">清空</button></div>
 <div id="chk${i}" class="hidden">${["任务回应：每个问题都回答了吗？立场清楚吗？","连贯衔接：每段一个中心句？用了 however / moreover / for example 吗？","词汇：有没有重复同一个词 3 次以上？","语法：有没有一个复杂句（which / although / if）？时态对吗？"].map(x=>`<label class="opt"><input type="checkbox"> ${x}</label>`).join("")}</div>
-<div id="m${i}" class="passage hidden" style="white-space:pre-line">${W.model}</div></div>`).join("")+`<p class="muted">写的内容会自动保存在这个浏览器里。</p>`}
-function wc(i){const v=$("#es"+i).value;S.essays[i]=v;save();const n=(v.trim().match(/\b[\w'-]+\b/g)||[]).length,min=i===0?250:150;$("#wc"+i).innerHTML=`字数：<b>${n}</b> / 最少 ${min} ${n>=min?'<span class="right">✓ 够了</span>':''}`}
+<div id="m${i}" class="passage hidden" style="white-space:pre-line">${W.model}</div></div>`}).join("")+`<p class="muted">草稿会自动保存在这个浏览器里，关掉再打开还在。句型里的 … 记得换成你自己的内容。</p>`}
+function wc(i){const el=$("#es"+i);if(!el)return;const v=el.value;S.essays[i]=v;save();const n=(v.trim().match(/\b[\w'-]+\b/g)||[]).length,min=i===0?250:150;
+$("#wc"+i).innerHTML=`字数：<b>${n}</b> / 最少 ${min} ${n>=min?'<span class="right">✓ 够了</span>':''}`;$("#sv"+i).textContent=v?"草稿已自动保存":""}
+function ins(i,k){const el=$("#es"+i),p=(i===0?PHRASES.t2:PHRASES.t1)[k];const st=el.selectionStart??el.value.length,en=el.selectionEnd??st;
+const pre=el.value.slice(0,st),sp=pre&&!/\s$/.test(pre)?" ":"";el.value=pre+sp+p+el.value.slice(en);const pos=(pre+sp+p).length;el.focus();try{el.setSelectionRange(pos,pos)}catch(e){}wc(i)}
+function clr(i){if(confirm("清空这篇草稿？")){$("#es"+i).value="";wc(i)}}
+/* 可选写作计时器 */
+let WT={left:40*60,total:40*60,label:"Task 2 · 40 分钟",base:"Task 2 · 40 分钟",iv:null,open:false};
+const fmt=x=>String(Math.floor(x/60)).padStart(2,"0")+":"+String(x%60).padStart(2,"0");
+function wtShow(){const e=$("#wtShow");if(e)e.textContent=fmt(WT.left);const l=$("#wtLab");if(l)l.textContent=WT.label}
+function wtSet(m,l){wtPause();WT.total=WT.left=m*60;WT.label=WT.base=l;WT.open=true;wtShow()}
+function wtStart(){if(WT.iv)return;if(WT.left<=0)WT.left=WT.total;WT.open=true;WT.iv=setInterval(()=>{WT.left--;wtShow();if(WT.left<=0){wtPause();WT.label="时间到（可以继续写完）";wtShow()}},1000)}
+function wtPause(){if(WT.iv){clearInterval(WT.iv);WT.iv=null}}
+function wtReset(){wtPause();WT.left=WT.total;WT.label=WT.base;wtShow()}
 
 let rec,chunks=[];
 function speak(){const P=SPEAK;return `<div class="card"><h2>口语练习</h2>${P.tips.map(t=>`<div class="tip">${t}</div>`).join("")}
 <div class="row"><button class="pri" id="recBtn" onclick="toggleRec()">● 开始录音</button><span class="muted">录完可以回放，听自己哪里卡住（录音不上传，只在你的设备上）</span></div><div id="play"></div></div>
-<div class="card"><h2>Part 1 · 日常问答</h2>${P.p1.map(q=>`<div class="q row"><button onclick="say(this.dataset.t)" data-t="${q}">▶</button> ${q}</div>`).join("")}</div>
-<div class="card"><h2>Part 2 · 话题卡</h2>${P.p2.map(c=>`<div class="q"><b>${c.c}</b><div class="muted">You should say:<br>${c.b.join("<br>")}</div><div class="row"><button onclick="say(this.dataset.t)" data-t="${c.c}">▶ 听题</button><button onclick="cd(this,60)">1 分钟准备（可选）</button></div></div>`).join("")}</div>
-<div class="card"><h2>Part 3 · 深入讨论</h2>${P.p3.map(q=>`<div class="q row"><button onclick="say(this.dataset.t)" data-t="${q}">▶</button> ${q}</div>`).join("")}</div>`}
+<div class="card"><h2>随机抽题模拟</h2><p class="muted">选一个 Part，点「抽一题」，像考场一样直接开口答。可以配合上面的录音一起用。题库：Part 1 ${P.p1.length} 题 · Part 2 ${P.p2.length} 张话题卡 · Part 3 ${P.p3.length} 题。</p>
+<div class="row">${[["p1","Part 1"],["p2","Part 2"],["p3","Part 3"]].map(([k,n])=>`<button id="dp_${k}" class="${DR.part===k?'on':''}" onclick="drPart('${k}')">${n}</button>`).join("")}<button class="pri" onclick="drawQ()">抽一题</button></div>
+<div id="drawBox"></div>
+<div id="spT" class="${DR.part==='p2'?'':'hidden'}"><h3>Part 2 计时（可选）</h3><p class="muted">1 分钟准备只写关键词，接着 2 分钟作答。不想计时就不用点。</p>
+<div class="row"><span class="timer" id="spShow">01:00</span><span class="muted" id="spLab">未开始</span></div>
+<div class="row"><button onclick="spRun(60,'准备阶段',true)">1 分钟准备 → 2 分钟作答</button><button onclick="spRun(120,'作答阶段',false)">直接 2 分钟作答</button><button onclick="spStop(true)">停止</button></div></div></div>
+<div class="card"><h2>Part 1 · 日常问答</h2>${P.p1.map(q=>`<div class="q row"><button onclick="say(this.dataset.t)" data-t="${esc(q)}">▶</button> ${q}</div>`).join("")}</div>
+<div class="card"><h2>Part 2 · 话题卡</h2>${P.p2.map(c=>`<div class="q"><b>${c.c}</b><div class="muted">You should say:<br>${c.b.join("<br>")}</div><div class="row"><button onclick="say(this.dataset.t)" data-t="${esc(c.c)}">▶ 听题</button><button onclick="cd(this,60)">1 分钟准备（可选）</button></div></div>`).join("")}</div>
+<div class="card"><h2>Part 3 · 深入讨论</h2>${P.p3.map(q=>`<div class="q row"><button onclick="say(this.dataset.t)" data-t="${esc(q)}">▶</button> ${q}</div>`).join("")}</div>`}
+/* 随机抽题 */
+let DR={part:"p1",last:{p1:-1,p2:-1,p3:-1}},SP={iv:null,left:0};
+function drPart(k){DR.part=k;["p1","p2","p3"].forEach(x=>{const b=$("#dp_"+x);if(b)b.classList.toggle("on",x===k)});const t=$("#spT");if(t)t.classList.toggle("hidden",k!=="p2");$("#drawBox").innerHTML=""}
+function drawQ(){const list=SPEAK[DR.part];let i;do{i=Math.floor(Math.random()*list.length)}while(list.length>1&&i===DR.last[DR.part]);DR.last[DR.part]=i;
+const q=list[i],txt=DR.part==="p2"?q.c:q;$("#drawBox").innerHTML=`<div class="draw" id="drawQ"><div class="muted">${DR.part.toUpperCase().replace("P","Part ")} · 第 ${i+1} 题</div><b>${esc(txt)}</b>${DR.part==="p2"?`<div class="muted" style="margin-top:6px">You should say:<br>${q.b.map(esc).join("<br>")}</div>`:""}
+<div class="row"><button data-t="${esc(txt)}" onclick="say(this.dataset.t)">▶ 听题</button><button onclick="drawQ()">换一题</button></div></div>`}
+function spShow(lab){const e=$("#spShow");if(e)e.textContent=fmt(Math.max(SP.left,0));if(lab!==undefined){const l=$("#spLab");if(l)l.textContent=lab}}
+function spRun(sec,lab,thenSpeak){spStop();SP.left=sec;spShow(lab);SP.iv=setInterval(()=>{SP.left--;spShow();if(SP.left<=0){spStop();if(thenSpeak){spRun(120,"作答阶段：开始说！",false)}else spShow("时间到，可以收尾了")}},1000)}
+function spStop(manual){if(SP.iv){clearInterval(SP.iv);SP.iv=null}if(manual)spShow("已停止")}
 function cd(b,s){let n=s;const t=b.textContent;b.disabled=true;const iv=setInterval(()=>{b.textContent=`还剩 ${n--} 秒`;if(n<0){clearInterval(iv);b.textContent=t;b.disabled=false}},1000)}
 async function toggleRec(){const b=$("#recBtn");if(rec&&rec.state==="recording"){rec.stop();b.textContent="● 开始录音";return}
 try{const st=await navigator.mediaDevices.getUserMedia({audio:true});rec=new MediaRecorder(st);chunks=[];rec.ondataavailable=e=>chunks.push(e.data);rec.onstop=()=>{const u=URL.createObjectURL(new Blob(chunks));$("#play").innerHTML=`<audio controls src="${u}" style="width:100%"></audio>`;st.getTracks().forEach(t=>t.stop());S.done.S1=1;touch()};rec.start();b.textContent="■ 停止录音"}catch(e){alert("没拿到麦克风权限")}}
 
-let vi=0,flip=false;
-function vocab(){const w=VOCAB[vi],k=Object.values(S.known).filter(Boolean).length;return `<div class="card"><h2>单词卡 · 雅思高频</h2><div class="bar"><i style="width:${k/VOCAB.length*100}%"></i></div><p class="muted">已掌握 ${k}/${VOCAB.length} · 点卡片翻面</p>
-<div class="flash" onclick="flip=!flip;render()"><div class="w">${w[0]}</div>${flip?`<div style="font-size:20px;margin-top:8px">${w[1]}</div><div class="muted" style="margin-top:8px">${w[2]}</div>`:'<div class="muted">想一想意思，再点开</div>'}</div>
-<div class="row" style="justify-content:center;margin-top:12px"><button onclick="say('${w[0]}. ${w[2].replace(/'/g,"\\'")}',0.85)">▶ 发音</button><button onclick="mark(0)">还不会</button><button class="pri" onclick="mark(1)">会了</button></div>
-<div class="row" style="justify-content:center"><button onclick="vi=(vi-1+VOCAB.length)%VOCAB.length;flip=false;render()">← 上一个</button><span class="muted">${vi+1}/${VOCAB.length}</span><button onclick="vi=(vi+1)%VOCAB.length;flip=false;render()">下一个 →</button></div></div>`}
-function mark(v){S.known[VOCAB[vi][0]]=v;touch();vi=(vi+1)%VOCAB.length;flip=false;render()}
+let vi=0,flip=false,VO=VOCAB.map((_,i)=>i);
+const knownN=()=>VOCAB.filter(w=>S.known[w[0]]).length;
+function vocab(){const w=VOCAB[VO[vi]],k=knownN(),st=S.known[w[0]];return `<div class="card"><h2>单词卡 · 雅思高频 ${VOCAB.length} 词</h2><div class="bar"><i style="width:${k/VOCAB.length*100}%"></i></div><p class="muted">已掌握 ${k}/${VOCAB.length} · 点卡片翻面看释义、例句和搭配</p>
+<div class="flash" id="card" onclick="flip=!flip;render()"><div class="w">${w[0]}</div>${st?'<div class="right" style="font-size:13px">已掌握</div>':''}${flip?`<div style="font-size:20px;margin-top:8px">${w[1]}</div><div class="sub"><span class="muted">例句：</span>${esc(w[2])}</div><div class="sub"><span class="muted">搭配：</span>${esc(w[3]||"")}</div>`:'<div class="muted">想一想意思，再点开</div>'}</div>
+<div class="row" style="justify-content:center;margin-top:12px"><button data-t="${esc(w[0]+'. '+w[2])}" onclick="say(this.dataset.t,0.85)">▶ 发音</button><button onclick="mark(0)">还不会</button><button class="pri" onclick="mark(1)">会了</button></div>
+<div class="row" style="justify-content:center"><button onclick="vi=(vi-1+VO.length)%VO.length;flip=false;render()">← 上一个</button><span class="muted">${vi+1}/${VO.length}</span><button onclick="vi=(vi+1)%VO.length;flip=false;render()">下一个 →</button></div>
+<div class="row" style="justify-content:center"><button onclick="vShuffle()">乱序</button><button onclick="vOrder()">恢复顺序</button><button onclick="vTodo()">只练未掌握</button></div><p class="muted" id="vMsg" style="text-align:center"></p></div>`}
+function mark(v){S.known[VOCAB[VO[vi]][0]]=v;touch();vi=(vi+1)%VO.length;flip=false;render()}
+function vShuffle(){VO=shuffle(VOCAB.map((_,i)=>i));vi=0;flip=false;render()}
+function vOrder(){VO=VOCAB.map((_,i)=>i);vi=0;flip=false;render()}
+function vTodo(){const t=VOCAB.map((_,i)=>i).filter(i=>!S.known[VOCAB[i][0]]);if(!t.length){render();$("#vMsg").textContent="全部掌握了！";return}VO=shuffle(t);vi=0;flip=false;render()}
+
+/* 学习计划 */
+function daysLeft(){if(!S.plan.exam)return null;const e=new Date(S.plan.exam+"T00:00:00"),t=new Date(today()+"T00:00:00");if(isNaN(e))return null;return Math.round((e-t)/864e5)}
+function plan(){const P=S.plan,d=daysLeft(),n=P.tasks.filter(t=>t.done).length,tot=P.tasks.length;return `<div class="card"><h2>备考目标</h2>
+<div class="row"><label>目标总分 <select id="pTarget" onchange="S.plan.target=this.value;save();render()">${["5.5","6.0","6.5","7.0","7.5","8.0"].map(x=>`<option ${x===P.target?'selected':''}>${x}</option>`).join("")}</select></label>
+<label>考试日期 <input type="date" id="pExam" value="${esc(P.exam)}" onchange="S.plan.exam=this.value;save();render()" style="font:inherit;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 8px"></label></div>
+<div class="grid"><div class="stat"><span class="muted">目标</span><b>${esc(P.target)} 分</b></div><div class="stat"><span class="muted">距离考试</span><b id="pDays">${d===null?'未设置':d>=0?d+' 天':'已过'}</b></div><div class="stat"><span class="muted">今日打卡</span><b id="pDone">${n}/${tot}</b></div></div>
+<p class="muted">还没报名也没关系，日期可以先空着。全部只存在这个浏览器里。</p></div>
+<div class="card"><h2>今日任务 · ${today()}</h2><div class="bar"><i style="width:${tot?n/tot*100:0}%"></i></div>
+<div id="tasks">${P.tasks.map((t,i)=>`<div class="task ${t.done?'done':''}"><input type="checkbox" ${t.done?'checked':''} onchange="tTog(${i})"><span>${esc(t.t)}</span><button onclick="tDel(${i})">删除</button></div>`).join("")||'<p class="muted">还没有任务，下面加一个。</p>'}</div>
+<div class="row"><input type="text" id="tNew" placeholder="加一个任务，如：精听 S2 两遍" style="flex:1;min-width:160px"><button class="pri" onclick="tAdd()">添加</button></div>
+<div class="row"><button onclick="tClear()">重置今日勾选</button><button onclick="tDefault()">恢复默认任务</button></div><p class="muted">每天第一次打开会自动清空勾选，任务列表保留。</p></div>`}
+function tTog(i){S.plan.tasks[i].done=!S.plan.tasks[i].done;save();if(S.plan.tasks[i].done)touch();render()}
+function tDel(i){S.plan.tasks.splice(i,1);save();render()}
+function tAdd(){const v=$("#tNew").value.trim();if(!v)return;S.plan.tasks.push({id:"u"+Date.now(),t:v.slice(0,80),done:false});save();render()}
+function tClear(){S.plan.tasks.forEach(t=>t.done=false);save();render()}
+function tDefault(){if(confirm("恢复默认的 5 个任务？自己加的会被替换。")){S.plan.tasks=DEF_TASKS.map((t,i)=>({id:"d"+i,t,done:false}));save();render()}}
 
 function band(){return `<div class="card"><h2>听力 / 学术阅读 分数换算</h2><p class="muted">输入 40 题里答对几题，估算分数。换算表是常见参考值，每次考试会略有浮动，只作参考。</p>
 <div class="row"><input type="text" id="raw" placeholder="答对题数 0–40" oninput="calc()"><span id="bandOut" style="font-size:22px;font-weight:700"></span></div>
-<table><tr><th>答对题数</th>${BAND.slice(0,11).map(b=>`<td>${b[0]}+</td>`).join("")}</tr><tr><th>分数</th>${BAND.slice(0,11).map(b=>`<td>${b[1]}</td>`).join("")}</tr></table>
-<div class="tip">总分 = 4 科平均，四舍五入到 0.5（例如平均 6.25 → 6.5，6.1 → 6.0）。</div>
+<div class="tbl"><table><tr><th>答对题数</th>${BAND.slice(0,11).map(b=>`<td>${b[0]}+</td>`).join("")}</tr><tr><th>分数</th>${BAND.slice(0,11).map(b=>`<td>${b[1]}</td>`).join("")}</tr></table></div>
+<div class="tip">总分 = 4 科平均，按官方规则进位：小数 .25 进到 .5，.75 进到下一个整分，其余就近取整到 0.5。例：平均 6.125 → 6.0，6.25 → 6.5，6.625 → 6.5，6.75 → 7.0。</div>
 <div class="row"><span class="muted">四科估分：</span>${["听","读","写","说"].map((x,i)=>`<label>${x}<input type="text" id="b${i}" style="width:60px" oninput="tot()"></label>`).join("")}<b id="tot"></b></div></div>`}
 function calc(){const r=parseInt($("#raw").value);if(isNaN(r)||r<0||r>40){$("#bandOut").textContent="";return}$("#bandOut").textContent="≈ "+BAND.find(b=>r>=b[0])[1]}
-function tot(){const v=[0,1,2,3].map(i=>parseFloat($("#b"+i).value));if(v.some(isNaN)){$("#tot").textContent="";return}const a=v.reduce((s,x)=>s+x,0)/4;$("#tot").textContent="总分 "+(Math.round(a*2)/2).toFixed(1)}
+function tot(){const v=[0,1,2,3].map(i=>parseFloat($("#b"+i).value));if(v.some(isNaN)){$("#tot").textContent="";return}if(v.some(x=>x<0||x>9)){$("#tot").textContent="分数要在 0–9 之间";return}$("#tot").textContent="总分 "+overall(v).toFixed(1)}
+function overall(v){const a=v.reduce((s,x)=>s+x,0)/4;const f=Math.floor(a),d=a-f;return d<0.25?f:d<0.75?f+0.5:f+1}
 
 $("#themeBtn").onclick=()=>{const h=document.documentElement;h.dataset.theme=h.dataset.theme==="light"?"dark":"light";localStorage.setItem(KEY+"-t",h.dataset.theme)};
 document.documentElement.dataset.theme=localStorage.getItem(KEY+"-t")||"dark";
