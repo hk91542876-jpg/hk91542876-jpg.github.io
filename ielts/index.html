@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IELTS 机考备考站 · Made by Muse & JunHao</title>
+<style>
+:root{--bg:#0f1220;--card:#181c2f;--card2:#20253d;--text:#eef0f8;--muted:#9aa1bd;--acc:#6c8cff;--ok:#36c98b;--bad:#ff6b6b;--warn:#ffb547;--line:#2c3252}
+html[data-theme=light]{--bg:#f4f6fb;--card:#fff;--card2:#eef1f8;--text:#1b1f33;--muted:#5d6580;--acc:#3d5afe;--line:#dde2ef}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+header{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;flex:1}header h1 span{color:var(--acc)}
+nav{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:49px;z-index:9}
+nav button{white-space:nowrap}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card2);color:var(--text);padding:8px 14px;border-radius:10px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+button:disabled{opacity:.5}
+main{max-width:920px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
+.card h2{margin:0 0 8px;font-size:19px}.card h3{margin:14px 0 6px;font-size:16px}
+.muted{color:var(--muted);font-size:14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.stat{background:var(--card2);border-radius:12px;padding:12px}.stat b{font-size:24px;display:block}
+.tip{background:var(--card2);border-left:4px solid var(--acc);padding:10px 12px;border-radius:8px;margin:8px 0;font-size:14px}
+.q{padding:10px 0;border-bottom:1px dashed var(--line)}.q:last-child{border:0}
+input[type=text],textarea,select{font:inherit;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+input[type=text]{width:180px}textarea{width:100%;min-height:260px}
+.right{color:var(--ok);font-weight:600}.wrong{color:var(--bad);font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.passage{background:var(--card2);padding:14px;border-radius:12px;max-height:420px;overflow:auto;font-size:15px}
+.hidden{display:none}.pill{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--card2);font-size:13px;margin:2px}
+.flash{min-height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:var(--card2);border-radius:16px;cursor:pointer;padding:20px;user-select:none}
+.flash .w{font-size:30px;font-weight:700}.bar{height:8px;background:var(--card2);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+label.opt{display:block;padding:4px 0;cursor:pointer}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:24px}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border:1px solid var(--line);padding:6px;text-align:center}
+</style>
+</head>
+<body>
+<header><h1>IELTS <span>机考</span>备考站</h1><button id="themeBtn">切换深浅色</button></header>
+<nav id="nav"></nav>
+<main id="app"></main>
+<footer>Made by Muse &amp; JunHao · 开源免费 · 进度只存在你自己的浏览器里 · 没有计时器，按你的节奏来</footer>
+<script>
+/* ============ 数据 ============ */
+const LISTEN=[
+{id:"L1",title:"Section 1 · 租房咨询（填空）",tip:"S1 最常考：名字拼写、数字、日期、地址。先读题，圈出空格要填的词性（名词/数字），听到 spell 一定准备写字母。",
+text:"Woman: Good morning, Riverside Lettings. How can I help? Man: Hi, I'm calling about the flat on Mill Road. Woman: Of course. Can I take your name? Man: It's David Harrington. That's H, A, R, R, I, N, G, T, O, N. Woman: Thank you. The flat has two bedrooms and the rent is four hundred and fifty pounds a month. Man: Does that include bills? Woman: Water is included, but electricity is not. Man: When can I see it? Woman: We have a viewing on Thursday at half past five. Man: Perfect. And what is the deposit? Woman: It's one month's rent, paid before you move in.",
+qs:[{q:"Caller's surname: ______",a:["harrington"]},{q:"Number of bedrooms: ______",a:["2","two"]},{q:"Monthly rent: £______",a:["450","four hundred and fifty"]},{q:"Bill included in rent: ______",a:["water"]},{q:"Viewing day: ______",a:["thursday"]},{q:"Viewing time: ______",a:["5:30","5.30","half past five","17:30"]}]},
+{id:"L2",title:"Section 2 · 博物馆导览（选择）",tip:"S2 是独白，常考地图和选择题。干扰项是常态：说话人先说一个答案再改口（but / actually / however），以改口后的为准。",
+text:"Welcome to the City Museum. Before we start, a few practical points. The café is on the ground floor, next to the gift shop, and it closes at four, not five as the old leaflet says. The most popular exhibition this month is the one about ancient Egypt, which is on the second floor. Photography is allowed everywhere except in the painting gallery. If you lose your group, please go to the information desk by the main entrance. The guided tour starts in ten minutes and lasts about forty minutes.",
+qs:[{q:"The café closes at:",o:["A. 4 pm","B. 5 pm","C. 6 pm"],a:"A"},{q:"The Egypt exhibition is on the:",o:["A. ground floor","B. first floor","C. second floor"],a:"C"},{q:"Photography is NOT allowed in the:",o:["A. gift shop","B. painting gallery","C. Egypt exhibition"],a:"B"},{q:"The guided tour lasts about:",o:["A. 10 minutes","B. 40 minutes","C. 4 hours"],a:"B"}]},
+{id:"L3",title:"Section 3 · 学生讨论作业（选择+填空）",tip:"S3 是 2–3 人学术讨论，要分清谁说的、谁同意谁。注意 agree / I'm not sure / that's a good point 这类态度词。",
+text:"Tom: So for our project, I think we should survey students about how they get to campus. Anna: Good idea, but a survey alone won't be enough. We should also interview some staff. Tom: Fair point. How many students should we ask? Anna: At least one hundred, otherwise the results won't mean much. Tom: Agreed. And the deadline is the fifteenth of March, right? Anna: Actually, the tutor moved it to the twentieth. Tom: Great, that gives us more time. I'll design the questionnaire, and you can contact the staff.",
+qs:[{q:"Anna thinks they should also interview: ______",a:["staff","some staff"]},{q:"Minimum number of students: ______",a:["100","one hundred","a hundred"]},{q:"New deadline: March ______",a:["20","20th","twentieth","the twentieth"]},{q:"Who will design the questionnaire?",o:["A. Tom","B. Anna","C. The tutor"],a:"A"}]},
+{id:"L4",title:"Section 4 · 学术讲座（笔记填空）",tip:"S4 一口气讲到底，没有中场停顿。跟着讲座的路标词走：firstly / another factor / turning to / finally，每个路标后基本就是一个空。",
+text:"Today's lecture is about urban bees. Firstly, why are cities good for bees? Surprisingly, cities offer a wider variety of flowers than farmland, because gardens and parks contain many different plant species. Another factor is that cities use fewer pesticides. Turning to the challenges, the main problem is a lack of nesting sites, especially for wild bees that live in the ground. Finally, what can be done? Researchers recommend leaving some areas of grass uncut, and building small bee hotels made of wood.",
+qs:[{q:"Cities offer more ______ of flowers than farmland.",a:["variety","varieties"]},{q:"Cities use fewer ______.",a:["pesticides","pesticide"]},{q:"Main problem: lack of ______ sites.",a:["nesting","nest"]},{q:"Bee hotels are made of ______.",a:["wood"]}]}
+];
+const READ={title:"Reading · The History of Tea",
+p:["A. Tea is believed to have originated in south-west China, where it was used as a medicinal drink for centuries before it became an everyday beverage. Records from the Tang dynasty describe tea being pressed into cakes, which made it easier to transport and trade.",
+"B. Tea reached Europe in the early seventeenth century through Dutch traders. At first it was extremely expensive and was drunk mainly by the wealthy. By the late eighteenth century, however, falling taxes made tea affordable for ordinary families in Britain.",
+"C. To break the Chinese monopoly, the British began growing tea in India in the nineteenth century. Plantations in Assam and Darjeeling expanded rapidly, and within a few decades India had overtaken China as the main supplier to the British market.",
+"D. Today tea is the second most consumed drink in the world after water. Scientists continue to study its health effects, although many claims about tea preventing disease remain unproven."],
+tfng:[{q:"Tea was first used as a medicine.",a:"TRUE"},{q:"Tea cakes were invented by Dutch traders.",a:"FALSE"},{q:"In the 1600s most Europeans drank tea every day.",a:"FALSE"},{q:"Indian tea was cheaper than Chinese tea.",a:"NOT GIVEN"},{q:"Some health claims about tea have not been proven.",a:"TRUE"}],
+heads:{list:["i. A cheaper drink for everyone","ii. Where it all began","iii. A rival source of supply","iv. A global habit with open questions","v. The dangers of drinking tea"],ans:{A:"ii",B:"i",C:"iii",D:"iv"}},
+tips:["T/F/NG：题目和原文意思相反 = FALSE；原文根本没提 = NOT GIVEN。别用常识答题。","先读题，划关键词（人名、年份、数字最好找），再回原文定位。题目顺序基本跟原文顺序一致。","段落标题题先看段落首尾句，中间的例子常是干扰。"]};
+const WRITE=[
+{t:"Task 2 · 观点类",q:"Some people think that university education should be free for all students. Others believe students should pay for their own studies. Discuss both views and give your own opinion.",
+plan:"开头：改写题目 + 你的立场（2 句）\n主体1：支持免费的理由 + 例子\n主体2：支持自费的理由 + 例子\n结尾：重申立场，总结 1–2 句",
+model:"Whether higher education should be funded by the state or by students themselves is a long-standing debate. While both sides have merit, I believe a mixed system is the fairest approach.\n\nThose who support free university education argue that it gives every talented young person an equal chance, regardless of family income. A country also benefits economically when more of its citizens are highly skilled, so public funding can be seen as an investment rather than a cost.\n\nOn the other hand, opponents point out that university graduates usually earn more over their lifetime, so it seems reasonable that they contribute to the cost. Moreover, completely free education places a heavy burden on taxpayers, many of whom never attend university themselves.\n\nIn my view, governments should cover most of the cost for students from low-income families, while others repay part of their fees once they earn above a certain salary. This keeps universities open to everyone without making the public pay for the entire system."},
+{t:"Task 1 · 图表类（折线图）",q:"The graph shows the number of international students in three countries from 2000 to 2020. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",
+plan:"开头：改写题目（不要抄原句）\n概述 Overview：最重要的 2 个趋势（这段决定能不能上 6 分）\n细节1：增长最快的国家 + 关键数字\n细节2：其他国家对比\n不写个人观点，150 词以上",model:"（Task 1 范文需要配图，这里给框架句型）\nThe line graph illustrates how many overseas students studied in X, Y and Z between 2000 and 2020.\nOverall, all three countries saw an increase, with X remaining the most popular destination throughout the period.\nIn 2000, X had around ... students, which rose steadily to ... by 2020.\nBy contrast, Z started at only ... but grew rapidly after 2010, overtaking Y in ..."}];
+const SPEAK={p1:["Do you work or are you a student?","What do you like to do in your free time?","Do you prefer living in a city or the countryside? Why?","How often do you use your phone each day?","What kind of food do you enjoy?","Do you like rainy days?"],
+p2:[{c:"Describe a place you visited that you would like to go back to.",b:["Where it is","When you went there","What you did there","And explain why you would like to go back"]},{c:"Describe a skill you learned that you are proud of.",b:["What the skill is","How you learned it","How long it took","And explain why you are proud of it"]},{c:"Describe a piece of technology you use every day.",b:["What it is","How you use it","When you started using it","And explain how your life would change without it"]}],
+p3:["Why do some people prefer to travel abroad rather than in their own country?","Do you think technology makes people more or less social?","Should schools teach practical skills like cooking and managing money?"],
+tips:["Part 1：每题答 2–3 句：直接回答 + 原因 + 小例子。别只说 Yes/No。","Part 2：1 分钟准备只写关键词，不写句子；按提示卡四点顺序讲，讲满 2 分钟。","Part 3：给观点 + 解释 + 对比另一面（On the other hand...）。卡住可以说 That's an interesting question, let me think..."]};
+const VOCAB=[["accommodation","住宿","I need to find accommodation near the university."],["deadline","截止日期","The deadline for the essay is Friday."],["deposit","押金","You pay a deposit before moving in."],["significant","显著的","There was a significant increase in sales."],["approximately","大约","Approximately half of the students agreed."],["fluctuate","波动","Prices fluctuated throughout the year."],["decline","下降","Car use declined after 2015."],["advantage","优点","One advantage of cities is better transport."],["drawback","缺点","The main drawback is the high cost."],["consequently","因此","Consequently, many people moved away."],["sustainable","可持续的","We need more sustainable energy."],["essential","必要的","Sleep is essential for good health."],["contribute","贡献/促成","Pollution contributes to climate change."],["questionnaire","问卷","Please fill in the questionnaire."],["pesticide","杀虫剂","Farmers use fewer pesticides now."],["available","可用的","The room is available on Monday."],["opportunity","机会","Studying abroad is a great opportunity."],["environment","环境","We must protect the environment."],["government","政府","The government should fund research."],["particularly","特别地","I particularly enjoyed the museum."]];
+const BAND=[[39,9],[37,8.5],[35,8],[32,7.5],[30,7],[26,6.5],[23,6],[18,5.5],[16,5],[13,4.5],[10,4],[6,3.5],[4,3],[0,2.5]];
+
+/* ============ 存档 ============ */
+const KEY="muse-ielts-v1";
+let S=JSON.parse(localStorage.getItem(KEY)||"null")||{done:{},scores:[],essays:{},known:{},streak:{last:"",n:0}};
+function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+function touch(){const d=new Date().toISOString().slice(0,10);if(S.streak.last!==d){const y=new Date(Date.now()-864e5).toISOString().slice(0,10);S.streak.n=S.streak.last===y?S.streak.n+1:1;S.streak.last=d}save()}
+
+/* ============ 朗读（浏览器自带语音，免费） ============ */
+let voices=[];function loadV(){voices=speechSynthesis.getVoices()}if(window.speechSynthesis){loadV();speechSynthesis.onvoiceschanged=loadV}
+function pickV(){return voices.find(v=>/en-GB/i.test(v.lang))||voices.find(v=>/^en/i.test(v.lang))}
+function say(t,rate){if(!window.speechSynthesis){alert("这个浏览器不支持朗读，请换 Chrome / Safari");return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);const v=pickV();if(v)u.voice=v;u.lang=v?v.lang:"en-GB";u.rate=rate||0.9;speechSynthesis.speak(u)}
+function stop(){window.speechSynthesis&&speechSynthesis.cancel()}
+function speakSent(text,rate){const parts=text.match(/[^.!?]+[.!?]+/g)||[text];return parts}
+
+/* ============ 页面 ============ */
+const TABS=[["home","首页"],["listen","听力"],["read","阅读"],["write","写作"],["speak","口语"],["vocab","单词卡"],["band","分数换算"]];
+let tab="home";
+function nav(){document.getElementById("nav").innerHTML=TABS.map(([k,n])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')">${n}</button>`).join("")}
+function go(k){stop();tab=k;nav();render();scrollTo(0,0)}
+const $=s=>document.querySelector(s);const norm=s=>s.toLowerCase().replace(/[£$,]/g,"").trim();
+
+function render(){const a=$("#app");a.innerHTML=({home,listen,read,write,speak,vocab,band})[tab]()}
+
+function home(){const ls=S.scores.filter(x=>x.k==="L"),last=ls.slice(-5);const avg=last.length?Math.round(last.reduce((s,x)=>s+x.p,0)/last.length):null;
+const done=Object.keys(S.done).length,known=Object.values(S.known).filter(Boolean).length;
+return `<div class="card"><h2>今天练点什么？</h2><p class="muted">听力是你的重点，建议每天先做一套听力，再背 10 个词。全站没有计时器，想停就停。</p>
+<div class="grid"><div class="stat"><span class="muted">连续练习</span><b>${S.streak.n} 天</b></div><div class="stat"><span class="muted">完成练习</span><b>${done} 项</b></div>
+<div class="stat"><span class="muted">听力最近正确率</span><b>${avg===null?'—':avg+'%'}</b></div><div class="stat"><span class="muted">已掌握单词</span><b>${known}/${VOCAB.length}</b></div></div>
+<div class="row" style="margin-top:14px"><button class="pri" onclick="go('listen')">开始听力 →</button><button onclick="go('vocab')">背单词</button></div></div>
+<div class="card"><h2>机考 4 科速览</h2><table><tr><th>科目</th><th>题量</th><th>机考要点</th></tr>
+<tr><td>听力</td><td>4 部分 40 题</td><td>边听边在屏幕上答，最后只有 2 分钟检查（纸笔考是 10 分钟誊写）</td></tr>
+<tr><td>阅读</td><td>3 篇 40 题</td><td>可以在屏幕上高亮原文，善用</td></tr><tr><td>写作</td><td>Task 1 + Task 2</td><td>直接打字，屏幕有字数统计；Task 2 分值是 Task 1 的两倍</td></tr>
+<tr><td>口语</td><td>3 部分</td><td>面对面考官，和纸笔考一样</td></tr></table>
+<p class="muted">以上是机考通用规则，具体以你报名的考试中心说明为准。</p></div>
+<div class="card"><h2>练习记录</h2>${S.scores.length?S.scores.slice(-10).reverse().map(x=>`<div class="q">${x.d} · ${x.n} · <b>${x.s}</b></div>`).join(""):'<p class="muted">还没有记录，做完一套就会出现在这里。</p>'}
+${S.scores.length?'<div class="row"><button onclick="if(confirm(\'清空所有进度？\')){localStorage.removeItem(KEY);location.reload()}">清空进度</button></div>':''}</div>`}
+
+function listen(){return `<div class="card"><h2>听力练习</h2><p class="muted">点「播放」听录音（浏览器自带英音朗读）。先读题再播放；可以调慢速度、逐句重听。答完点「批改」，再看原文找自己哪里没听到。</p>
+<div class="tip"><b>机考听力三步法：</b>① 播放前 30 秒读题，划关键词 ② 预测答案词性（数字？名词？）③ 听到同义替换就是答案出现了——题目里的词原文常常换一种说法。</div></div>`+
+LISTEN.map((L,i)=>`<div class="card" id="${L.id}"><h2>${L.title} ${S.done[L.id]?'<span class="pill">已完成</span>':''}</h2><div class="tip">${L.tip}</div>
+<div class="row"><button class="pri" onclick="say(LISTEN[${i}].text,+$('#r${i}').value)">▶ 播放</button><button onclick="stop()">■ 停止</button>
+<label class="muted">语速 <select id="r${i}"><option value="0.7">慢 0.7</option><option value="0.85">较慢 0.85</option><option value="0.95" selected>正常 0.95</option><option value="1.05">考试偏快 1.05</option></select></label>
+<button onclick="sent(${i})">逐句精听</button></div><div id="sent${i}"></div>
+${L.qs.map((q,j)=>`<div class="q"><div>${j+1}. ${q.q}</div>${q.o?q.o.map(o=>`<label class="opt"><input type="radio" name="l${i}_${j}" value="${o[0]}"> ${o}</label>`).join(""):`<input type="text" id="l${i}_${j}" autocomplete="off">`}<span id="lr${i}_${j}"></span></div>`).join("")}
+<div class="row"><button class="pri" onclick="markL(${i})">批改</button><button onclick="$('#tx${i}').classList.toggle('hidden')">看原文</button></div>
+<div id="res${i}"></div><div id="tx${i}" class="passage hidden">${L.text}</div></div>`).join("")}
+
+function sent(i){const ps=speakSent(LISTEN[i].text);$("#sent"+i).innerHTML='<div class="passage">'+ps.map((p,k)=>`<div class="row" style="margin:4px 0"><button onclick="say(this.dataset.t,0.8)" data-t="${p.replace(/"/g,'&quot;')}">▶ 第${k+1}句</button><span class="muted">（点了才显示）</span> <span class="hidden" id="s${i}_${k}">${p}</span> <button onclick="$('#s${i}_${k}').classList.toggle('hidden')">显示</button></div>`).join("")+'</div>'}
+
+function markL(i){const L=LISTEN[i];let c=0;L.qs.forEach((q,j)=>{let v,ok;if(q.o){const r=document.querySelector(`input[name=l${i}_${j}]:checked`);v=r?r.value:"";ok=v===q.a}else{v=norm($(`#l${i}_${j}`).value);ok=q.a.includes(v)}
+if(ok)c++;$(`#lr${i}_${j}`).innerHTML=ok?' <span class="right">✓</span>':` <span class="wrong">✗ 答案：${q.o?q.a:q.a[0]}</span>`});
+const p=Math.round(c/L.qs.length*100);$("#res"+i).innerHTML=`<div class="tip">答对 <b>${c}/${L.qs.length}</b>（${p}%）。${p<70?'错的题回去看原文，找出答案句，再用「逐句精听」把那一句听 3 遍。':'不错！试试把语速调到「考试偏快」再做一遍。'} 提醒：拼写错误在真考中也算错。</div>`;
+S.done[L.id]=1;S.scores.push({k:"L",n:L.title.split(" · ")[0]+" 听力",s:c+"/"+L.qs.length,p,d:new Date().toLocaleDateString()});touch()}
+
+function read(){const R=READ;return `<div class="card"><h2>${R.title}</h2>${R.tips.map(t=>`<div class="tip">${t}</div>`).join("")}
+<p class="muted">提示：选中原文文字可以高亮（模拟机考高亮功能）。</p><div class="passage" id="pass" onmouseup="hl()">${R.p.map(x=>`<p>${x}</p>`).join("")}</div>
+<h3>Questions 1–5 · TRUE / FALSE / NOT GIVEN</h3>${R.tfng.map((q,j)=>`<div class="q">${j+1}. ${q.q}<div class="row">${["TRUE","FALSE","NOT GIVEN"].map(o=>`<label class="opt"><input type="radio" name="t${j}" value="${o}"> ${o}</label>`).join("")}</div><span id="tr${j}"></span></div>`).join("")}
+<h3>Questions 6–9 · 段落标题配对</h3><div class="muted">${R.heads.list.join("<br>")}</div>
+${Object.keys(R.heads.ans).map(k=>`<div class="q">段落 ${k}：<select id="h${k}"><option value="">选择</option>${R.heads.list.map(h=>`<option>${h.split(".")[0]}</option>`).join("")}</select> <span id="hr${k}"></span></div>`).join("")}
+<div class="row"><button class="pri" onclick="markR()">批改</button></div><div id="rres"></div></div>`}
+function hl(){const s=getSelection();if(!s.rangeCount||s.isCollapsed)return;try{const m=document.createElement("mark");s.getRangeAt(0).surroundContents(m);s.removeAllRanges()}catch(e){}}
+function markR(){let c=0,t=0;READ.tfng.forEach((q,j)=>{t++;const r=document.querySelector(`input[name=t${j}]:checked`);const ok=r&&r.value===q.a;if(ok)c++;$("#tr"+j).innerHTML=ok?'<span class="right">✓</span>':`<span class="wrong">✗ 答案：${q.a}</span>`});
+Object.entries(READ.heads.ans).forEach(([k,a])=>{t++;const ok=$("#h"+k).value===a;if(ok)c++;$("#hr"+k).innerHTML=ok?'<span class="right">✓</span>':`<span class="wrong">✗ 答案：${a}</span>`});
+$("#rres").innerHTML=`<div class="tip">答对 <b>${c}/${t}</b>。错的 T/F/NG 题，回原文找到对应句子，问自己：原文是「说反了」还是「根本没说」？</div>`;S.done.R1=1;S.scores.push({k:"R",n:"阅读 · History of Tea",s:c+"/"+t,p:Math.round(c/t*100),d:new Date().toLocaleDateString()});touch()}
+
+function write(){return WRITE.map((W,i)=>`<div class="card"><h2>${W.t}</h2><div class="passage">${W.q}</div>
+<h3>写作结构</h3><div class="tip" style="white-space:pre-line">${W.plan}</div>
+<textarea id="es${i}" placeholder="在这里打字（机考就是打字）" oninput="wc(${i})">${S.essays[i]||""}</textarea>
+<div class="row"><span id="wc${i}" class="muted"></span><button onclick="$('#chk${i}').classList.toggle('hidden')">自查清单</button><button onclick="$('#m${i}').classList.toggle('hidden')">看范文</button></div>
+<div id="chk${i}" class="hidden">${["任务回应：每个问题都回答了吗？立场清楚吗？","连贯衔接：每段一个中心句？用了 however / moreover / for example 吗？","词汇：有没有重复同一个词 3 次以上？","语法：有没有一个复杂句（which / although / if）？时态对吗？"].map(x=>`<label class="opt"><input type="checkbox"> ${x}</label>`).join("")}</div>
+<div id="m${i}" class="passage hidden" style="white-space:pre-line">${W.model}</div></div>`).join("")+`<p class="muted">写的内容会自动保存在这个浏览器里。</p>`}
+function wc(i){const v=$("#es"+i).value;S.essays[i]=v;save();const n=(v.trim().match(/\b[\w'-]+\b/g)||[]).length,min=i===0?250:150;$("#wc"+i).innerHTML=`字数：<b>${n}</b> / 最少 ${min} ${n>=min?'<span class="right">✓ 够了</span>':''}`}
+
+let rec,chunks=[];
+function speak(){const P=SPEAK;return `<div class="card"><h2>口语练习</h2>${P.tips.map(t=>`<div class="tip">${t}</div>`).join("")}
+<div class="row"><button class="pri" id="recBtn" onclick="toggleRec()">● 开始录音</button><span class="muted">录完可以回放，听自己哪里卡住（录音不上传，只在你的设备上）</span></div><div id="play"></div></div>
+<div class="card"><h2>Part 1 · 日常问答</h2>${P.p1.map(q=>`<div class="q row"><button onclick="say(this.dataset.t)" data-t="${q}">▶</button> ${q}</div>`).join("")}</div>
+<div class="card"><h2>Part 2 · 话题卡</h2>${P.p2.map(c=>`<div class="q"><b>${c.c}</b><div class="muted">You should say:<br>${c.b.join("<br>")}</div><div class="row"><button onclick="say(this.dataset.t)" data-t="${c.c}">▶ 听题</button><button onclick="cd(this,60)">1 分钟准备（可选）</button></div></div>`).join("")}</div>
+<div class="card"><h2>Part 3 · 深入讨论</h2>${P.p3.map(q=>`<div class="q row"><button onclick="say(this.dataset.t)" data-t="${q}">▶</button> ${q}</div>`).join("")}</div>`}
+function cd(b,s){let n=s;const t=b.textContent;b.disabled=true;const iv=setInterval(()=>{b.textContent=`还剩 ${n--} 秒`;if(n<0){clearInterval(iv);b.textContent=t;b.disabled=false}},1000)}
+async function toggleRec(){const b=$("#recBtn");if(rec&&rec.state==="recording"){rec.stop();b.textContent="● 开始录音";return}
+try{const st=await navigator.mediaDevices.getUserMedia({audio:true});rec=new MediaRecorder(st);chunks=[];rec.ondataavailable=e=>chunks.push(e.data);rec.onstop=()=>{const u=URL.createObjectURL(new Blob(chunks));$("#play").innerHTML=`<audio controls src="${u}" style="width:100%"></audio>`;st.getTracks().forEach(t=>t.stop());S.done.S1=1;touch()};rec.start();b.textContent="■ 停止录音"}catch(e){alert("没拿到麦克风权限")}}
+
+let vi=0,flip=false;
+function vocab(){const w=VOCAB[vi],k=Object.values(S.known).filter(Boolean).length;return `<div class="card"><h2>单词卡 · 雅思高频</h2><div class="bar"><i style="width:${k/VOCAB.length*100}%"></i></div><p class="muted">已掌握 ${k}/${VOCAB.length} · 点卡片翻面</p>
+<div class="flash" onclick="flip=!flip;render()"><div class="w">${w[0]}</div>${flip?`<div style="font-size:20px;margin-top:8px">${w[1]}</div><div class="muted" style="margin-top:8px">${w[2]}</div>`:'<div class="muted">想一想意思，再点开</div>'}</div>
+<div class="row" style="justify-content:center;margin-top:12px"><button onclick="say('${w[0]}. ${w[2].replace(/'/g,"\\'")}',0.85)">▶ 发音</button><button onclick="mark(0)">还不会</button><button class="pri" onclick="mark(1)">会了</button></div>
+<div class="row" style="justify-content:center"><button onclick="vi=(vi-1+VOCAB.length)%VOCAB.length;flip=false;render()">← 上一个</button><span class="muted">${vi+1}/${VOCAB.length}</span><button onclick="vi=(vi+1)%VOCAB.length;flip=false;render()">下一个 →</button></div></div>`}
+function mark(v){S.known[VOCAB[vi][0]]=v;touch();vi=(vi+1)%VOCAB.length;flip=false;render()}
+
+function band(){return `<div class="card"><h2>听力 / 学术阅读 分数换算</h2><p class="muted">输入 40 题里答对几题，估算分数。换算表是常见参考值，每次考试会略有浮动，只作参考。</p>
+<div class="row"><input type="text" id="raw" placeholder="答对题数 0–40" oninput="calc()"><span id="bandOut" style="font-size:22px;font-weight:700"></span></div>
+<table><tr><th>答对题数</th>${BAND.slice(0,11).map(b=>`<td>${b[0]}+</td>`).join("")}</tr><tr><th>分数</th>${BAND.slice(0,11).map(b=>`<td>${b[1]}</td>`).join("")}</tr></table>
+<div class="tip">总分 = 4 科平均，四舍五入到 0.5（例如平均 6.25 → 6.5，6.1 → 6.0）。</div>
+<div class="row"><span class="muted">四科估分：</span>${["听","读","写","说"].map((x,i)=>`<label>${x}<input type="text" id="b${i}" style="width:60px" oninput="tot()"></label>`).join("")}<b id="tot"></b></div></div>`}
+function calc(){const r=parseInt($("#raw").value);if(isNaN(r)||r<0||r>40){$("#bandOut").textContent="";return}$("#bandOut").textContent="≈ "+BAND.find(b=>r>=b[0])[1]}
+function tot(){const v=[0,1,2,3].map(i=>parseFloat($("#b"+i).value));if(v.some(isNaN)){$("#tot").textContent="";return}const a=v.reduce((s,x)=>s+x,0)/4;$("#tot").textContent="总分 "+(Math.round(a*2)/2).toFixed(1)}
+
+$("#themeBtn").onclick=()=>{const h=document.documentElement;h.dataset.theme=h.dataset.theme==="light"?"dark":"light";localStorage.setItem(KEY+"-t",h.dataset.theme)};
+document.documentElement.dataset.theme=localStorage.getItem(KEY+"-t")||"dark";
+nav();render();
+</script>
+</body>
+</html>
