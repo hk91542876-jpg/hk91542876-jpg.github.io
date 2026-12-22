@@ -7535,21 +7535,36 @@
           revokeBtn.style.display = n ? '' : 'none';
           revokeBtn.textContent = T('shareRevoke').replace('{n}', n);
         }
-        function copyText(text) {
+        // iOS fix 2026-12-22: on real iPhones an off-screen readonly textarea + execCommand reported
+        // success but put nothing on the clipboard. Order now: async Clipboard API first (called
+        // synchronously inside the tap), then a visible, editable, on-screen textarea, then the link box.
+        function execCopy(text) {
           let ok = false;
           try {
             const ta = document.createElement('textarea');
-            ta.value = text; ta.setAttribute('readonly', '');
-            ta.style.position = 'fixed'; ta.style.top = '0'; ta.style.left = '-9999px'; ta.style.fontSize = '16px';
+            ta.value = text; ta.contentEditable = 'true';
+            ta.style.cssText = 'position:fixed;top:0;left:0;width:2px;height:2px;opacity:0.01;font-size:16px;border:0;padding:0;z-index:2147483647';
             document.body.appendChild(ta);
-            try { ta.focus({ preventScroll: true }); } catch (_) {}
+            try { ta.focus({ preventScroll: true }); } catch (_) { try { ta.focus(); } catch (__) {} }
+            const range = document.createRange(); range.selectNodeContents(ta);
+            const s = window.getSelection(); s.removeAllRanges(); s.addRange(range);
             ta.select();
             try { ta.setSelectionRange(0, text.length); } catch (_) {}
             ok = document.execCommand('copy');
             document.body.removeChild(ta);
           } catch (_) {}
-          if (!ok && navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).then(() => true, () => false);
-          return Promise.resolve(ok);
+          if (!ok && linkEl) {
+            try { linkEl.readOnly = false; linkEl.focus(); linkEl.select(); linkEl.setSelectionRange(0, text.length); ok = document.execCommand('copy'); linkEl.readOnly = true; } catch (_) {}
+          }
+          return ok;
+        }
+        function copyText(text) {
+          if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+            let p;
+            try { p = navigator.clipboard.writeText(text); } catch (_) { p = Promise.reject(); }
+            return p.then(() => true, () => execCopy(text));
+          }
+          return Promise.resolve(execCopy(text));
         }
         let busy = false;
         function doShare(e) {
@@ -8007,7 +8022,7 @@
           shareNoPhotos: 'No photos hung yet', shareNoWishes: 'No wishes written yet', sharePhotoN: 'Photo {n}',
           shareGo: 'Make encrypted link', shareCancel: 'Cancel', shareClear: 'Clear my photos & wishes on this device',
           shareClearConfirm: 'Remove all photos, wishes and tree designs you added on this device? This cannot be undone.\n\nLinks you already shared keep working — to stop them, use “Revoke my shared links” first.', shareRecvHint: 'Photos and wishes you received stay ticked when you share on — tap any of them to leave it out.',
-          treeLinkCopied: 'Link copied — paste it in WeChat, LINE or anywhere', shareDone: 'Shared', shareFailed: 'Could not make the link',
+          treeLinkCopied: 'Link copied — paste it in WeChat. If paste is empty, tap “Send…” or long-press the link above', shareDone: 'Shared', shareFailed: 'Could not make the link',
           sharePreparing: 'Preparing…', sharePhotoFirst: 'Hang a photo, write a wish or design your tree first',
           sharedTreeHello: "A friend shared this tree. Add your own photos or wishes and share it on!",
           shareBroken: 'This tree link looks incomplete', shareTooOld: 'This browser is too old to open shared trees — try updating it',
@@ -8065,7 +8080,7 @@
           shareNoPhotos: '还没有挂照片', shareNoWishes: '还没有写心愿', sharePhotoN: '照片 {n}',
           shareGo: '生成加密链接', shareCancel: '取消', shareClear: '清空我在这台设备上挂的照片和心愿',
           shareClearConfirm: '要删除你在这台设备上加的所有照片、心愿和树的设计吗？删除后无法恢复。\n\n你已经分享出去的链接不会被删除，朋友仍能打开；想让它们失效，请先点「撤销我分享过的链接」。', shareRecvHint: '朋友分享来的照片和愿望，再分享时默认保留勾选；不想带上的，点一下就能取消。',
-          treeLinkCopied: '链接已复制，粘贴到微信、LINE 等任何地方都行', shareDone: '已分享', shareFailed: '链接生成失败',
+          treeLinkCopied: '链接已复制，去微信粘贴；粘贴不出来就点「发送…」或长按上面的链接复制', shareDone: '已分享', shareFailed: '链接生成失败',
           sharePreparing: '准备中…', sharePhotoFirst: '先挂一张照片、写个心愿或设计一下树吧',
           sharedTreeHello: '这是朋友分享的树，你也可以加照片或心愿再分享',
           shareBroken: '这个分享链接好像不完整', shareTooOld: '浏览器版本太旧，打不开分享的树，请更新后再试',
