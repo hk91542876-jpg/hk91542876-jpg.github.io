@@ -1878,6 +1878,19 @@
     #photoChip button { display: none; margin-top: 2px; align-self: center; padding: 5px 16px; border-radius: 999px; border: none; background: #ffdf7d; color: #2b1d00; font-size: 12px; font-weight: 600; cursor: pointer; }
     #photoChip.warn { pointer-events: auto; border-color: rgba(255, 160, 120, 0.6); }
     #photoChip.warn button { display: block; }
+
+    /* v3.3 tap targets: at least 44px tall hit areas without changing the look (invisible ::after pads the button) */
+    .micro-pill, .set-btn, .diy-x, .diy-chip, #photoChip button, .xs-all { position: relative; }
+    .micro-pill::after, .set-btn::after { content: ''; position: absolute; left: 0; right: 0; top: -8px; bottom: -8px; }
+    .set-btn::after { top: -8px; bottom: -8px; }
+    .diy-chips { gap: 8px 6px; }
+    .diy-chip, .diy-x { height: 34px; }
+    .diy-chip::after, .diy-x::after { content: ''; position: absolute; left: 0; right: 0; top: -5px; bottom: -5px; }
+    .xs-all::after, #photoChip button::after { content: ''; position: absolute; left: -4px; right: -4px; top: -9px; bottom: -9px; }
+    .xs-row { min-height: 44px; }
+    .xs-row input { width: 22px; height: 22px; }
+    .xs-clear { min-height: 44px; }
+    .xs-recvhint { width: 100%; font-size: 11px; color: rgba(190, 240, 200, 0.85); margin: -2px 0 6px; line-height: 1.35; }
   </style>
 </head>
 <body>
@@ -7144,9 +7157,9 @@
         // for the big view, so only the small on-tree copy gets softer.
         const LOW_END = (() => {
           try {
-            const dm = navigator.deviceMemory, hc = navigator.hardwareConcurrency;
+            const dm = navigator.deviceMemory;   // (hardwareConcurrency is not used: iOS Safari under-reports it)
             const px = Math.min(screen.width, screen.height) * (window.devicePixelRatio || 1);
-            return (dm && dm <= 4) || (hc && hc <= 4) || px < 1000;     // e.g. iPhone SE / 8 (750px wide), 4 GB Android
+            return (dm && dm <= 4) || px < 1000;     // e.g. iPhone SE / 8 (750px wide), 4 GB Android
           } catch (_) { return false; }
         })();
         const TEX_BUDGET = (LOW_END ? 8 : 16) * 512 * 512;
@@ -7266,7 +7279,7 @@
         }
         // manifest (v2): 'm' + deflate(JSON {v:2, p:[photo record ids], c, s, d, f}); photo records hold raw JPEG bytes
         async function packManifest(pick, ids) {
-          const meta = { v: 2, p: ids, c: pick.notes };
+          const meta = { v: 2, p: ids, c: pick.notes, l: window.__xmasLang === 'zh' ? 'zh' : 'en' };
           if (pick.set) meta.s = OrnamentSets.current;
           if (pick.diy) meta.d = pick.diy;
           if (pick.name) meta.f = pick.name;
@@ -7333,9 +7346,10 @@
         async function estimate() {
           const pick = chosen();
           let bytes = 0;
-          pick.photos.forEach((pc) => { bytes += photoBytes(pc).length; });
+          let fresh = 0;
+          pick.photos.forEach((pc) => { if (!pc.srcRef) { bytes += photoBytes(pc).length; fresh += 1; } });
           const man = await packManifest(pick, pick.photos.map(() => 'xt' + 'A'.repeat(24)));
-          const storedChars = Math.ceil((bytes + pick.photos.length * 28) * 4 / 3) + Math.ceil((man.length + 28) * 4 / 3);
+          const storedChars = Math.ceil((bytes + fresh * 28) * 4 / 3) + Math.ceil((man.length + pick.photos.length * 44 + 28) * 4 / 3);
           window.__xmasLastShare = { storedChars, records: pick.photos.length + 1, photos: pick.photos.length, notes: pick.notes.length, set: pick.set, diy: !!pick.diy, name: !!pick.name };
           return { pick };
         }
@@ -7345,9 +7359,22 @@
           if (!cryptoOk()) throw new Error('crypto');
           const { pick } = await estimate();
           const sig = pick.photos.map((pc) => pc.userSeq).join(',');
-          if (!job || job.sig !== sig) job = { sig, k: await makeKey(), ids: new Array(pick.photos.length).fill(null) };
-          const total = pick.photos.length;
-          let done = job.ids.filter(Boolean).length;
+          if (!job || job.sig !== sig) job = { sig, k: await makeKey(), ids: new Array(pick.photos.length).fill(null), reuseChecked: false };
+          // Photos received from a friend are already stored (encrypted with that friend's key): point the new manifest
+          // at the existing record instead of uploading it again. Each one is read back first; if it has expired or
+          // been revoked, this device still has the photo and uploads a fresh copy.
+          if (!job.reuseChecked) {
+            const refs = pick.photos.map((pc, i) => (pc.srcRef && !job.ids[i] ? i : -1)).filter((i) => i >= 0);
+            await pool(refs, 4, async (i) => {
+              const ref = pick.photos[i].srcRef, cut = ref.indexOf('.');
+              try { const v = await storeRead(ref.slice(0, cut)); if (v && v.length > 40) job.ids[i] = ref; else pick.photos[i].srcRef = null; }
+              catch (_) { /* network hiccup: upload our own copy instead */ }
+            });
+            job.reuseChecked = true;
+          }
+          const reused = job.ids.filter((x) => x && x.indexOf('.') > 0).length;
+          const total = pick.photos.length - reused;
+          let done = job.ids.filter((x) => x && x.indexOf('.') < 0).length;
           const report = () => { if (onProgress) onProgress(done, total); };
           report();
           let rate = false;
@@ -7362,6 +7389,7 @@
           });
           const missing = job.ids.filter((x) => !x).length;
           if (missing) { const err = new Error(rate ? 'rate' : 'partial'); err.partial = true; err.done = total - missing; err.total = total; err.rate = rate; throw err; }
+          window.__xmasLastShare.reused = reused; window.__xmasLastShare.uploaded = total;
           const plain = await packManifest(pick, job.ids.slice());
           const id = newId();
           const value = await sealWith(job.k, plain, id);
@@ -7374,7 +7402,8 @@
             await sleep(1200);
           }
           if (back !== value) throw new Error('verify');
-          const list = myShares(); list.push({ id, t: Date.now(), c: job.ids.slice() }); saveMyShares(list);
+          // revoke only ever deletes records this device wrote (never a friend's photos it pointed to)
+          const list = myShares(); list.push({ id, t: Date.now(), c: job.ids.filter((x) => x.indexOf('.') < 0) }); saveMyShares(list);
           const url = window.location.href.split('#')[0].split('?')[0] + '#t=' + id + '.' + job.k.str;
           Object.assign(window.__xmasLastShare, { length: url.length, id, manifestChars: value.length, chunkIds: job.ids.length });
           job = null;
@@ -7419,6 +7448,7 @@
                 grp.appendChild(all);
               }
               photoBox.appendChild(grp);
+              if (grouped && i === 0) photoBox.appendChild(mk('div', 'xs-recvhint', T('shareRecvHint')));
             }
             const b = mk('button', 'xs-thumb');
             b.type = 'button';
@@ -7807,6 +7837,7 @@
         })();
         // v2: show the tree (wishes, design, ornaments, who it is from) at once, then stream the photos in one by one
         async function applyManifest(meta, keyStr) {
+          if (window.__xmasLangFromShare) { try { window.__xmasLangFromShare(meta.l); } catch (_) {} }
           let fromName = meta.f ? String(meta.f).trim().slice(0, 24) : '';
           setFrom(fromName);
           if (typeof meta.s === 'number') setOrnamentSet(meta.s, false);
@@ -7814,7 +7845,8 @@
           (meta.c || []).slice(0, 30).forEach((c) => {
             if (c && (c.body || c.to)) create3DHangingGreetingCard({ to: String(c.to || '♡').slice(0, 40), body: String(c.body || '✦').slice(0, 280), from: String(c.from || '—').slice(0, 40), paper: ['custard', 'blush', 'mint', 'velvet'].includes(c.paper) ? c.paper : 'custard', fromShare: true });
           });
-          const ids = meta.p.filter((x) => typeof x === 'string' && /^xt[A-Za-z0-9_-]{24}$/.test(x)).slice(0, MAX_PHOTOS);
+          // entry = record id (sealed with this link's key) or "id.key" (a record reused from an earlier share, with its own key)
+          const ids = meta.p.filter((x) => typeof x === 'string' && /^xt[A-Za-z0-9_-]{24}(\.[A-Za-z0-9_-]{43})?$/.test(x)).slice(0, MAX_PHOTOS);
           const R = window.__xmasRestored = { photos: ids.length, loaded: 0, failed: 0, set: meta.s, notes: (meta.c || []).length, from: fromName, diy: !!meta.d, done: false, tTree: Math.round(performance.now()) };
           if (window.xmasToastHide) window.xmasToastHide('shareOpening');
           refreshPill();
@@ -7823,20 +7855,22 @@
           expectN = userPhotoCards().length + ids.length;
           const got = new Array(ids.length).fill(false);
           const status = () => { if (R.loaded < ids.length) chip(T('photosLoading').replace('{d}', R.loaded).replace('{n}', ids.length), R.loaded / Math.max(1, ids.length)); };
-          const fetchOne = async (id, i) => {
+          const fetchOne = async (entry, i) => {
             if (got[i]) return;
+            const cut = entry.indexOf('.'), id = cut > 0 ? entry.slice(0, cut) : entry, k = cut > 0 ? entry.slice(cut + 1) : keyStr;
             for (let a = 0; a < 3; a++) {
               try {
                 const v = await storeRead(id);
                 if (!v) throw new Error('gone');
-                const jpeg = await unseal(v, keyStr, id);
+                const jpeg = await unseal(v, k, id);
                 const img = await loadImage(jpeg);
                 const cvs = document.createElement('canvas');
                 const sz = Math.min(512, img.naturalWidth || img.width || 512);
                 cvs.width = sz; cvs.height = sz;
                 const g = cvs.getContext('2d'); g.imageSmoothingQuality = 'high';
                 g.drawImage(img, 0, 0, sz, sz);
-                hangCanvas(cvs, false, true, base + 1 + i, null, jpeg);
+                const card = hangCanvas(cvs, false, true, base + 1 + i, null, jpeg);
+                if (card && v.startsWith('x2.')) card.srcRef = id + '.' + k;   // lets a re-share point at this record instead of re-uploading it
                 got[i] = true; R.loaded += 1; if (R.loaded === 1) R.tFirst = Math.round(performance.now()); status();
                 return;
               } catch (err) { if (err && err.message === 'gone') break; await sleep(700 * (a + 1)); }
@@ -7954,7 +7988,7 @@
           shareUploading: 'Encrypting & uploading…', shareMade: 'Link ready ↑', shareReady: 'Short link ready — copy it or send it',
           shareCopy: 'Copy link', shareSend: 'Send…', shareCopyManual: 'Press and hold the link above to copy it',
           shareUploadFailed: 'Upload failed — check your network and try again',
-          shareRevoke: 'Revoke my shared links ({n})', shareRevokeConfirm: 'Delete the {n} tree link(s) you shared from this device? People who have them will no longer be able to open them.',
+          shareRevoke: 'Revoke my shared links ({n})', shareRevokeConfirm: 'Delete the {n} tree link(s) you shared from this device? People who have them will no longer be able to open them, and your photos also disappear from versions your friends shared on.',
           shareRevoked: 'Revoked — those links no longer open', shareRevokePartial: 'Some links could not be revoked — try again later',
           shareRecvLbl: 'From your friend (kept when you share on)', shareMineLbl: 'Added by me', shareBadgeRecv: 'Friend', shareBadgeMine: 'Mine', shareMineUnticked: 'Tap your own photos above to include them — otherwise your friend won’t see them.',
           allPhotos: 'All photos', photosLoading: 'Loading photos {d}/{n}', photosAllLoaded: 'All photos loaded', photosPartial: '{n} photo(s) did not load', snLater: 'Later',
@@ -7972,7 +8006,7 @@
           shareNetFail: 'Could not load the shared tree — check your network, then tap Try again',
           shareNoPhotos: 'No photos hung yet', shareNoWishes: 'No wishes written yet', sharePhotoN: 'Photo {n}',
           shareGo: 'Make encrypted link', shareCancel: 'Cancel', shareClear: 'Clear my photos & wishes on this device',
-          shareClearConfirm: 'Remove all photos, wishes and tree designs you added on this device? This cannot be undone.',
+          shareClearConfirm: 'Remove all photos, wishes and tree designs you added on this device? This cannot be undone.\n\nLinks you already shared keep working — to stop them, use “Revoke my shared links” first.', shareRecvHint: 'Photos and wishes you received stay ticked when you share on — tap any of them to leave it out.',
           treeLinkCopied: 'Link copied — paste it in WeChat, LINE or anywhere', shareDone: 'Shared', shareFailed: 'Could not make the link',
           sharePreparing: 'Preparing…', sharePhotoFirst: 'Hang a photo, write a wish or design your tree first',
           sharedTreeHello: "A friend shared this tree. Add your own photos or wishes and share it on!",
@@ -8012,7 +8046,7 @@
           shareUploading: '正在加密上传…', shareMade: '链接已生成 ↑', shareReady: '短链接已生成，复制或直接发送',
           shareCopy: '复制链接', shareSend: '发送…', shareCopyManual: '复制失败，请长按上面的链接手动复制',
           shareUploadFailed: '上传失败，请检查网络后再试',
-          shareRevoke: '撤销我分享过的链接（{n} 个）', shareRevokeConfirm: '要删除你在这台设备上分享过的 {n} 个链接吗？删除后，拿到链接的人就打不开了。',
+          shareRevoke: '撤销我分享过的链接（{n} 个）', shareRevokeConfirm: '要删除你在这台设备上分享过的 {n} 个链接吗？删除后，拿到链接的人就打不开了，朋友再转分享的版本里你的照片也会一起消失。',
           shareRevoked: '已撤销，这些链接打不开了', shareRevokePartial: '有些链接没撤销成功，请稍后再试',
           shareRecvLbl: '朋友分享来的（再分享时默认保留）', shareMineLbl: '我加的', shareBadgeRecv: '收到', shareBadgeMine: '我加', shareMineUnticked: '点一下上面你自己加的照片才会一起分享，不然朋友看不到。',
           allPhotos: '全部照片', photosLoading: '照片加载中 {d}/{n}', photosAllLoaded: '照片都加载好了', photosPartial: '有 {n} 张照片没加载出来', snLater: '稍后',
@@ -8030,7 +8064,7 @@
           shareNetFail: '分享的树没加载出来，请检查网络后点「重试」',
           shareNoPhotos: '还没有挂照片', shareNoWishes: '还没有写心愿', sharePhotoN: '照片 {n}',
           shareGo: '生成加密链接', shareCancel: '取消', shareClear: '清空我在这台设备上挂的照片和心愿',
-          shareClearConfirm: '要删除你在这台设备上加的所有照片、心愿和树的设计吗？删除后无法恢复。',
+          shareClearConfirm: '要删除你在这台设备上加的所有照片、心愿和树的设计吗？删除后无法恢复。\n\n你已经分享出去的链接不会被删除，朋友仍能打开；想让它们失效，请先点「撤销我分享过的链接」。', shareRecvHint: '朋友分享来的照片和愿望，再分享时默认保留勾选；不想带上的，点一下就能取消。',
           treeLinkCopied: '链接已复制，粘贴到微信、LINE 等任何地方都行', shareDone: '已分享', shareFailed: '链接生成失败',
           sharePreparing: '准备中…', sharePhotoFirst: '先挂一张照片、写个心愿或设计一下树吧',
           sharedTreeHello: '这是朋友分享的树，你也可以加照片或心愿再分享',
@@ -8155,8 +8189,11 @@
         'Yours': '你的朋友', 'With Warmth': '满怀温暖'
       };
 
-      var lang = 'en';
-      try { var saved = localStorage.getItem('xmasLang'); if (saved === 'zh' || saved === 'en') lang = saved; } catch (_) {}
+      // language: this device's own choice first, then the sender's language (applied when a shared tree opens),
+      // then the phone's language (zh-* → 中文)
+      var lang = 'en', langSaved = false;
+      try { var nl = (navigator.languages && navigator.languages[0]) || navigator.language || ''; if (/^zh/i.test(nl)) lang = 'zh'; } catch (_) {}
+      try { var saved = localStorage.getItem('xmasLang'); if (saved === 'zh' || saved === 'en') { lang = saved; langSaved = true; } } catch (_) {}
       window.__xmasLang = lang;
       window.__xmasCardText = function (s) { return (window.__xmasLang === 'zh' && CARD_ZH[s]) ? CARD_ZH[s] : s; };
       function t(key) { const a = I18N[lang] && I18N[lang][key]; if (a != null) return a; const b = I18N.en[key]; return b != null ? b : key; }
@@ -8212,11 +8249,16 @@
         syncMusicUI();
       }
 
+      window.__xmasLangFromShare = function (l) {
+        if (langSaved || (l !== 'zh' && l !== 'en') || l === lang) return;
+        lang = l; applyLang();
+      };
       var langBtn = document.getElementById('langToggle');
       if (langBtn) langBtn.addEventListener('click', function (e) {
         e.stopPropagation();
         lang = lang === 'en' ? 'zh' : 'en';
         try { localStorage.setItem('xmasLang', lang); } catch (_) {}
+        langSaved = true;
         applyLang();
         window.xmasToast('langToast');
       });
