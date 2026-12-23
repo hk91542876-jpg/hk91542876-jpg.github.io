@@ -4578,8 +4578,16 @@
           pc.nebulaSlot = new THREE.Vector3(Math.cos(galAng) * R, 2.8 + (i % 3) * 0.85 + ring * 0.5, Math.sin(galAng) * R);
           pc.scUser = N <= 8 ? 0.46 : Math.max(0.22, 0.46 * Math.sqrt(8 / N));
           pc.scNeb = N <= 10 ? 0.86 : Math.max(0.45, 0.86 * Math.sqrt(10 / N));
+          // v3.6: frames also follow heart / scatter / orbit (the original only moved them for nebula)
+          const ht = ((i + 0.25) / N) * Math.PI * 2;
+          pc.heartSlot = new THREE.Vector3(16 * Math.pow(Math.sin(ht), 3) * 0.195, 4.15 + (13 * Math.cos(ht) - 5 * Math.cos(2 * ht) - 2 * Math.cos(3 * ht) - Math.cos(4 * ht)) * 0.195, 0.75);
+          const sa = i * 2.39996 + 1.6, sr = 2.2 + ((i * 7) % 11) / 10 * 3.2;
+          pc.scatterSlot = new THREE.Vector3(Math.cos(sa) * sr, 1.05, Math.sin(sa) * sr);
+          const va = ((i + 0.5) / N) * Math.PI * 2, vr = 4.2;
+          pc.vortexSlot = new THREE.Vector3(Math.cos(va) * vr, 3.95 + Math.sin(va) * vr * 0.34, Math.sin(va) * vr * 0.94);
         });
       }
+      layoutPhotoCards();
       window.__xmasAddPhotoCard = () => { const c = makePhotoCard(photoCards.length); layoutPhotoCards(); return c; };
       window.__xmasLayoutPhotos = layoutPhotoCards;
 
@@ -6451,7 +6459,11 @@
             pc.root.quaternion.slerp(camera.quaternion, Math.min(1, dt * 7));
             pc.curScale = lerp(pc.curScale, 1.32, Math.min(1, dt * 7));
           } else {
-            const localTarget = pc.treeSlot.clone().lerp(pc.nebulaSlot, state.nebulaBlend);
+            const localTarget = pc.treeSlot.clone();
+            if (pc.heartSlot && state.heartBlend > 0.005) localTarget.lerp(pc.heartSlot, state.heartBlend);
+            if (pc.scatterSlot && state.scatterBlend > 0.005) localTarget.lerp(pc.scatterSlot, state.scatterBlend);
+            if (state.nebulaBlend > 0.005) localTarget.lerp(pc.nebulaSlot, state.nebulaBlend);
+            if (pc.vortexSlot && state.vortexBlend > 0.005) localTarget.lerp(pc.vortexSlot, state.vortexBlend);
             const worldTarget = localTarget.applyMatrix4(worldPivot.matrixWorld);
             pc.root.position.lerp(worldTarget, Math.min(1, dt * 6));
             dummyObj.position.copy(pc.root.position);
@@ -6791,7 +6803,7 @@
           return out;
         }
         function itemsData() {
-          return items.map((it) => [ITEM_TYPES.indexOf(it.t), +it.obj.position.x.toFixed(2), +it.obj.position.y.toFixed(2), +it.obj.position.z.toFixed(2)]);
+          return items.map((it) => [ITEM_TYPES.indexOf(it.t), +it.tp.x.toFixed(2), +it.tp.y.toFixed(2), +it.tp.z.toFixed(2)]);
         }
         function exportData() { return Object.assign({}, cfg, { i: itemsData() }); }
         function save() { try { localStorage.setItem('xmasDIY', JSON.stringify(exportData())); } catch (_) {} }
@@ -6922,7 +6934,7 @@
             f.scale.setScalar(0.95); f.position.y = -0.4;
             o.add(f); o.userData.billboard = true;
           } else if (t === 'potato') {
-            o = OrnamentSets.buildPotato(Math.floor(Math.random() * 6)); o.scale.setScalar(1.7);
+            o = OrnamentSets.buildPotato(Math.floor(Math.random() * 6)); o.scale.setScalar(0.95);  // v3.6: was 1.7 (≈2× the set potatoes)
           } else if (t === 'bauble') {
             if (!baubleKit) baubleKit = { geo: new THREE.SphereGeometry(0.21, 24, 18), cap: new THREE.CylinderGeometry(0.035, 0.035, 0.05, 12), capMat: glowMat(0xf5cf76, 0x3a2a08, 0.9) };
             const cols = [0xe0183c, 0xf2c14e, 0x2f8f5b, 0x4f7cff, 0xd64f86];
@@ -6931,7 +6943,7 @@
             ball.position.y = -0.25; o.add(ball);
             const cap = new THREE.Mesh(baubleKit.cap, baubleKit.capMat); cap.position.y = -0.03; o.add(cap);
           } else {
-            o = OrnamentSets.buildGilded({ globe: 0, flake: 1, pine: 2, cane: 3 }[t]); o.scale.setScalar(2.1);
+            o = OrnamentSets.buildGilded({ globe: 0, flake: 1, pine: 2, cane: 3 }[t]); o.scale.setScalar(1.45);  // v3.6: was 2.1
           }
           g.add(o);
           const hit = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 8), hitHiddenMat);
@@ -6946,9 +6958,10 @@
           g.position.set(x, y, z);
           g.rotation.y = Math.atan2(x, z);
           treeGroup.add(g);
-          const it = { t, obj: g, hit };
+          const it = { t, obj: g, hit, tp: new THREE.Vector3(x, y, z) };   // tp = home spot on the tree
           hit.userData.decorItem = it;
           items.push(it);
+          slotsN = -1;
           if (fx) {
             const wp = new THREE.Vector3(); g.getWorldPosition(wp);
             spawnStardustBurst(wp, 14, true);
@@ -6959,12 +6972,13 @@
         function removeItem(it) {
           const i = items.indexOf(it); if (i < 0) return;
           items.splice(i, 1);
+          slotsN = -1;
           treeGroup.remove(it.obj);
           const wp = new THREE.Vector3(); it.obj.getWorldPosition(wp);
           spawnStardustBurst(wp, 10, false);
           try { SoundEngine.playFoley('pinch', 0.4); } catch (_) {}
         }
-        function clearItems() { items.slice().forEach((it) => treeGroup.remove(it.obj)); items = []; }
+        function clearItems() { items.slice().forEach((it) => treeGroup.remove(it.obj)); items = []; slotsN = -1; }
         function loadItems(arr) {
           clearItems();
           (arr || []).slice(0, MAX_ITEMS).forEach((a) => {
@@ -7029,10 +7043,36 @@
           o.quaternion.copy(parentQ.invert().multiply(camQ));
         }
         let lastFrameT = 0;
+        // v3.6: placed decorations follow every shape (heart / scatter / nebula / orbit), spread evenly between the set ornaments
+        let slotsN = -1;
+        function layoutSlots() {
+          const N = items.length; slotsN = N;
+          items.forEach((it, i) => {
+            const idx = (i + 0.5) * (76 / Math.max(1, N)) + 0.37;
+            const sl = computeModeSlots(idx, 76, it.tp);
+            it.sl = sl;
+          });
+        }
+        function morph(fdt) {
+          if (slotsN !== items.length) layoutSlots();
+          const hb = state.heartBlend || 0, sb = state.scatterBlend || 0, nb = state.nebulaBlend || 0, vb = state.vortexBlend || 0;
+          const km = Math.min(1, fdt * 6.5);
+          for (let i = 0; i < items.length; i++) {
+            const it = items[i];
+            tmpV.copy(it.tp);
+            if (hb > 0.005) tmpV.lerp(it.sl.heartSlot, hb);
+            if (sb > 0.005) tmpV.lerp(it.sl.scatterSlot, sb);
+            if (nb > 0.005) tmpV.lerp(it.sl.nebulaSlot, nb);
+            if (vb > 0.005) tmpV.lerp(it.sl.vortexSlot, vb);
+            it.obj.position.lerp(tmpV, km);
+          }
+        }
+        const tmpV = new THREE.Vector3();
         function frame(elapsed, nonTree) {
           const live = 1 - nonTree;
           const fdt = Math.min(0.25, Math.max(0, elapsed - lastFrameT)); lastFrameT = elapsed;
           const k = 1 - Math.exp(-fdt * 3.2);
+          morph(fdt);
           hazeMat.uniforms.uTime.value = elapsed;
           hazeMat.uniforms.uColor.value.lerp(hazeTarget, k);
           const am = { aurora: 2.6, starry: 0.12, snownight: 0.35, cozy: 1.3 }[cfg.bg] || 1;
